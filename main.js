@@ -10,14 +10,25 @@ import { connect } from './net.js';
 import { SEER, HELLO, AFTER, tell, buildSeer } from './fortune.js?v=13';
 import { PRIZE, buildPrize } from './prize.js?v=18';
 import { dress, HATS, EYES, HUES } from './acc.js?v=16';
+import { DANCES, groove } from './dance.js?v=19';
 import { Jukebox, videoId } from './youtube.js?v=10';
 
 const $ = id => document.getElementById(id), sfx = audio.sfx, PI = Math.PI;
 const MIDNIGHT = Date.parse('2027-01-01T00:00:00+09:00');
 const LUCK = ['새해 복 많이 받아', '올해는 돈 많이 벌자', '아프지 말고 건강하자', '하는 일 다 잘 풀려라', '올해도 잘 부탁해', '로또 되면 나 잊지 마', '살은 내가 뺄게 넌 행복해', '월급 두 배 가자', '올해는 꼭 자주 보자', '걱정은 작년에 두고 와', '좋은 사람만 만나라', '잠 푹 자는 한 해 되길'];
+const EN = (() => { try { return localStorage.getItem('ny-lang') === 'en'; } catch { return false; } })(); if (EN) try { await (await import('./en.js?v=19')).start([LUCK]); } catch (e) { console.warn(e); }
 const NPC_SAY = ['허리가 멈추질 않아', '골반 주의', '내일 못 일어난다', '흔들어', '음메에에', '누가 나 좀 말려줘', '작년 허리 두고 왔다', '올해는 허리다', '으쌰으쌰'];
 const CLUB_SAY = ['이거 내 노래야', '골반에 참기름 발랐다', '바닥 뚫는다', '디제이 누구냐', '비켜봐', '느낌 온다', '땀 좀 닦고', '아직 자정도 아닌데'];
-const inClub = o => Math.max(Math.abs(o.x - CLUB.x), Math.abs(o.z - CLUB.z)) < CLUB.r + .1, lift = (o, dt) => { o.a.base = (o.a.base || 0) + ((inClub(o) ? CLUB.h : 0) - (o.a.base || 0)) * Math.min(1, dt * 16); }; // 클럽 바닥은 한 단 높다
+// 무대: 가운데 계단으로 올라가고, 위에서는 화면 앞까지만 걷는다. 앞으로는 그냥 뛰어내린다
+const STG = { x: 10.6, z0: -16.7, z1: -8, h: 1.68 }, onStage = (x, z) => Math.abs(x) < STG.x && z < STG.z1 && z > STG.z0;
+const floorAt = o => inClub(o) ? CLUB.h : onStage(o.x, o.z) ? STG.h : Math.abs(o.x) < 3.6 && o.z < -6.8 && o.z > -8.1 ? STG.h * (-6.8 - o.z) / 1.3 : 0;
+for (let i = COLLIDE.length; i--;) if (COLLIDE[i][1] <= -12 && COLLIDE[i][1] >= -12.6 && Math.abs(COLLIDE[i][0]) < 9) COLLIDE.splice(i, 1);
+function stageWalk(p, px, pz) {
+  if (!onStage(p.x, p.z)) return;
+  if (!onStage(px, pz) && Math.abs(p.x) > 3.4) { if (Math.abs(px) >= STG.x) p.x = Math.sign(px) * STG.x; else p.z = pz >= STG.z1 ? STG.z1 : STG.z0; return; }
+  p.x = clamp(p.x, -8.2, 8.2); p.z = Math.max(p.z, -11.9); const dx = p.x + 7.2, dz = p.z + 9.4, d = Math.hypot(dx, dz) || .01; if (d < 1.2) { p.x = -7.2 + dx / d * 1.2; p.z = -9.4 + dz / d * 1.2; }
+}
+const inClub = o => Math.max(Math.abs(o.x - CLUB.x), Math.abs(o.z - CLUB.z)) < CLUB.r + .1, lift = (o, dt) => { o.a.base = (o.a.base || 0) + (floorAt(o) - (o.a.base || 0)) * Math.min(1, dt * 16); }; // 클럽 바닥은 한 단 높다
 const NPC_IDLE = ['졸려', '몇 분 남았어?', '아직 네 발이 편해', '몇 시야', '붕어빵 먹고 싶다', '몸 푸는 중'];
 const pick = a => a[Math.floor(Math.random() * a.length)], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const num = (v, a, b, d = 0) => Number.isFinite(v) ? clamp(v, a, b) : d;
@@ -112,7 +123,7 @@ const _q1 = new T.Quaternion(), _q2 = new T.Quaternion(), _eu = new T.Euler();
 class Person {
   constructor(id, name, kind, scarf, me) {
     this.id = id; this.name = name; this.kind = kind; this.scarf = scarf; this.me = me;
-    this.hat = this.eye = 0; this.a = new Animal(kind, { scarf, seed: scarf / 360 }); scene.add(this.a.root); this.tag = new Tag(name, me ? 'me' : '');
+    this.hat = this.eye = this.step = 0; this.a = new Animal(kind, { scarf, seed: scarf / 360 }); scene.add(this.a.root); this.tag = new Tag(name, me ? 'me' : '');
     this.x = this.nx = 0; this.z = this.nz = 11.5; this.r = this.nr = PI; this.moving = false; this.held = ''; this.heldAt = 0; this.sips = 0; this.drunk = 0; this.emote = ''; this.eAt = 0; this.raise = 0; this.seen = performance.now(); this.dancing = false; this.fly = -1; this.y = 0;
     this.items = { spark: new T.Mesh(stickGeo, plainMat), champ: champagne(), ...Object.fromEntries(FOOD_IDS.map(f => [f, new T.Mesh(foodGeo(f), plainMat)])) };
     for (const m of Object.values(this.items)) { m.visible = false; this.a.hand.add(m); } this.items.spark.rotation.x = 2.2; this.items.champ.scale.setScalar(1.15);
@@ -123,10 +134,10 @@ class Person {
     if (!this.me) { const e = 1 - Math.exp(-9 * dt); const d = Math.hypot(this.nx - this.x, this.nz - this.z); if (d > 8) { this.x = this.nx; this.z = this.nz; } this.x += (this.nx - this.x) * e; this.z += (this.nz - this.z) * e; this.r += Math.atan2(Math.sin(this.nr - this.r), Math.cos(this.nr - this.r)) * e; this.moving = d > .12; }
     const since = (performance.now() - this.eAt) / 1000, away = !this.me && performance.now() - this.seen > 12000;
     if (this.emote === 'bow' && since > 2.3 || this.emote === 'jump' && since > .6 || this.emote === 'toast' && since > 1.6) this.emote = '';
-    const mode = this.fly >= 0 ? 'jump' : this.emote === 'bow' || this.emote === 'jump' ? this.emote : this.moving ? 'walk' : away ? 'sleep' : party || this.dancing ? 'dance' : inClub(this) ? 'club' : 'stand';
+    const own = this.step > 0 && this.dancing; const mode = this.fly >= 0 ? 'jump' : this.emote === 'bow' || this.emote === 'jump' ? this.emote : this.moving ? 'walk' : away ? 'sleep' : own ? 'stand' : party || this.dancing ? 'dance' : inClub(this) ? 'club' : 'stand';
     const want = this.pose > performance.now() || this.held === 'spark' ? .95 : this.emote === 'toast' ? 1 : this.held ? .72 : 0; this.raise += (want - this.raise) * Math.min(1, dt * 10); this.drunk = Math.max(0, this.drunk - dt / 70);
     this.a.root.position.set(this.x, 0, this.z); this.a.root.rotation.y = this.r; lift(this, dt);
-    this.a.update(dt, t, beat, { mode, style: Math.floor(beat / 16) % 2, raise: this.raise, drunk: this.drunk, since: this.fly >= 0 ? .3 : since, crazy: party }); this.y = ride(this, dt);
+    this.a.update(dt, t, beat, { mode, style: Math.floor(beat / 16) % 2, raise: this.raise, drunk: this.drunk, since: this.fly >= 0 ? .3 : since, crazy: party }); if (own && mode === 'stand') { groove(this.a, this.step, t, beat); this.grv = true; } else if (this.grv) { this.grv = false; this.a.torso.position.set(0, 0, 0); this.a.body.position.x = this.a.body.position.z = this.a.body.rotation.x = 0; } this.y = ride(this, dt);
     if (this.held && this.held !== 'spark') { // 팔을 흔들어도 잔은 늘 똑바로. 건배할 때만 기울여 마신다
       const g = this.items[this.held], h = this.a.hand; h.updateWorldMatrix(true, false); h.getWorldQuaternion(_q1).invert(); const sip = this.emote === 'toast' ? Math.sin(clamp((since - .5) / 1, 0, 1) * PI) * .8 : 0;
       g.quaternion.copy(_q1).multiply(_q2.setFromEuler(_eu.set(-sip, this.a.root.rotation.y, Math.sin(t * 3) * .05, 'YXZ'))); g.position.set(0, -.02, .05); g.position.add(_v.set(0, -.2, 0).applyQuaternion(_q1));
@@ -138,7 +149,7 @@ class Person {
       if (this.me && Math.random() < .35) sfx.crackle();
       if (performance.now() - this.heldAt > 45000) this.hold('');
     }
-    this.tag.place(this.x, this.y + this.a.p.y + (this.kind === 'rabbit' ? 3.1 : 2.55), this.z);
+    this.tag.place(this.x, this.y + (this.a.base || 0) + this.a.p.y + (this.kind === 'rabbit' ? 3.1 : 2.55), this.z);
   }
   become(kind) { // 자리와 손에 든 것은 그대로 두고 몸만 바꾼다
     const old = this.a; this.kind = kind; this.a = new Animal(kind, { scarf: this.scarf, seed: this.scarf / 360 }); dress(this.a, this.hat, this.eye, this.scarf); scene.add(this.a.root); for (const m of Object.values(this.items)) this.a.hand.add(m); scene.remove(old.root);
@@ -202,7 +213,7 @@ function onMessage(m) {
     if (p && num(m.n, 0, 1e15) < (p.n || 0)) return; if (p && p.name !== nm) { p.gone(); people.delete(m.i); p = null; } if (p && p.kind !== k) p.become(k);
     if (!p) { if (people.size >= 40) return; p = new Person(m.i, nm, k, c, false); p.x = num(m.x, -50, 60); p.z = num(m.z, -40, 130); people.set(m.i, p); log('', `${nm} 님이 광장에 왔어요`, true); sfx.lantern(); count(); pushState(true); }
     if (num(m.n, 0, 1e15) < (p.n || 0)) return; p.n = m.n; // 두 경로 중 늦게 온 옛 위치는 무시
-    p.nx = num(m.x, -50, 60); p.nz = num(m.z, -40, 130); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; if (Array.isArray(m.w)) p.wear(Math.floor(num(m.w[0], 0, HATS.length - 1)), Math.floor(num(m.w[1], 0, EYES.length - 1)), c); p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
+    p.nx = num(m.x, -50, 60); p.nz = num(m.z, -40, 130); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.step = Math.floor(num(m.d, 1, DANCES.length, 1)) - 1; if (Array.isArray(m.w)) p.wear(Math.floor(num(m.w[0], 0, HATS.length - 1)), Math.floor(num(m.w[1], 0, EYES.length - 1)), c); p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
   }
   if (m.t === 'h') { pushState(true); const first = [myId, ...people.keys()].filter(i => i !== m.i).sort()[0]; if (first === myId) sendRank(); if (first === myId && (hist.length || wishes.length || juke.st)) send('y', { to: m.i, log: hist, w: wishes, m: juke.st }); return; }
   if (m.t === 'r') { if (Array.isArray(m.r)) BOARD.forEach((g, i) => { if (Array.isArray(m.r[i])) for (const e of m.r[i].slice(0, 12)) if (Array.isArray(e)) arcade.record(g, str(e[0], 10), Math.round(num(e[1], 0, 1000))); }); return; }
@@ -222,9 +233,9 @@ function onMessage(m) {
 function count() { $('count').textContent = people.size + 1 + '명'; $('dot').className = links ? 'on' : ''; $('btnPeople').title = links ? '연결됨' : '연결 중'; }
 let lastTune = 0, lastSend = 0, lastKey = '', seq = Date.now();
 function pushState(force) {
-  if (!me) return; const t = performance.now(), key = [me.x.toFixed(2), me.z.toFixed(2), me.r.toFixed(2), me.held, me.dancing].join();
+  if (!me) return; const t = performance.now(), key = [me.x.toFixed(2), me.z.toFixed(2), me.r.toFixed(2), me.held, me.dancing, me.step].join();
   if (!force && t - lastSend < (key === lastKey ? 2500 : 130 + people.size * 9)) return; lastSend = t; lastKey = key;
-  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, w: [me.hat, me.eye], it: me.item ?? -1, b: BOARD.map(g => bests[g] || 0), ...(bid && now() < bid.end + 2000 ? { a: bid } : {}), ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
+  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 + me.step : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, w: [me.hat, me.eye], it: me.item ?? -1, b: BOARD.map(g => bests[g] || 0), ...(bid && now() < bid.end + 2000 ? { a: bid } : {}), ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
 }
 
 // ── 오락과 엽전
@@ -237,7 +248,7 @@ const purseLeft = () => coins - (bid && bid.who === myId && bid.id !== soldId ? 
 const pay = n => { if (!n) return true; if (purseLeft() < n) { toast(`엽전이 모자라요. ${n}냥이 필요해요. 디디알, 다트, 펀치, 풍선으로 벌 수 있어요`); return false; } earn(-n); return true; };
 function turnRed() {
   if (!me || red || coins < GOAL) return; red = true; store.set('ny-red', '1'); store.set('ny-kind', 'redsheep'); purse();
-  setTimeout(() => { if (arcade.on) arcade.close(); me.become('redsheep'); pushState(true); sfx.lantern(); sfx.baa(); if (soon()) return; big('붉은 양 변신', `엽전 ${GOAL}냥을 모았어요`, 'text'); setTimeout(() => { if ($('big').textContent.startsWith('붉은 양')) big(''); }, 3400); }, arcade.on ? 2200 : 300);
+  setTimeout(() => { if (arcade.on) arcade.close(); me.become('redsheep'); pushState(true); sfx.lantern(); sfx.baa(); if (soon()) return; big('붉은 양 변신', `엽전 ${GOAL}냥을 모았어요`, 'text'); setTimeout(() => { if (/^(붉은 양|Red Sheep)/.test($('big').textContent)) big(''); }, 3400); }, arcade.on ? 2200 : 300);
 }
 const clerkSay = (id, s) => { const q = staff.find(q => q.f?.id === id); q.tag.say(s || pick(q.f.give), 3200); q.wave = 1.4; };
 // 점수를 순위표에 올린다. 1등이 아니었다가 1등이 되면 true
@@ -253,7 +264,7 @@ function nextChamp() {
 for (let i = 0; i < 46; i++) { const c = document.createElement('i'); c.style.cssText = `left:${(i * 37 % 100)}%;--d:${(i * 53 % 90) / 100}s;--x:${(i * 71 % 160) - 80}px;--r:${360 + i * 67 % 700}deg;background:${['#ffd21f', '#d9261c', '#35b6e8', '#fff6ea', '#46b53c'][i % 5]}`; $('champ').append(c); }
 const boast = (p, g, v) => { const nm = GAMES.find(q => q.id === g).name; p.tag.say(`${nm} ${v}점`, 3600); log('', `${p.name} 님 ${nm} ${v}점`, true); };
 const arcade = new Arcade(scene, { sfx, now, BEAT: audio.BEAT,
-  onOpen: g => { danced = me.dancing; [me.x, me.z, me.r] = g.stand; me.hold(''); if (g.id === 'ddr') me.dancing = true; pushState(true); },
+  onOpen: g => { danced = me.dancing; [me.x, me.z, me.r] = g.stand; me.hold(''); if (g.id === 'ddr') { me.dancing = true; me.step = 0; } pushState(true); },
   onClose: () => { me.dancing = danced; camera.clearViewOffset(); pushState(true); },
   onAct: (e, v) => { me.do(e === 'throw' ? 'toast' : 'jump'); if (e === 'punch') { if (!calm) shake = v / 1800; if (v > 750) { const p = GAMES.find(q => q.id === 'punch').at; spray(p[0] + .7, 2.2, p[1] + .4, 50); }; } },
   onScore: (g, v, c) => { bests[g] = Math.max(bests[g] || 0, v); store.set('ny-best-' + me.name + '-' + g, bests[g]); const bonus = scored(me, g, v) ? 30 : 0; send('g', { g, v, top: bonus ? 1 : 0 }); earn(c + bonus); return bonus; } });
@@ -343,7 +354,11 @@ $('gl').addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) fin
 for (const n of ['pointerup', 'pointercancel']) $('gl').addEventListener(n, e => { fingers.delete(e.pointerId); pinch = 0; drag = null; if (n === 'pointerup' && tap && performance.now() - tap.t < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12 && !arcade.on && horseHit(e)) thank(); tap = null; });
 { const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const r = s.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 46, y = (e.clientY - r.top - r.height / 2) / 46; const l = Math.hypot(x, y); push = l; if (l > 1) { x /= l; y /= l; } joy = [x, y]; s.classList.toggle('dash', l > 1.45); k.style.transform = `translate(${x * 38}px,${y * 38}px)`; };
   s.addEventListener('pointerdown', e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }); s.addEventListener('pointermove', e => e.pointerId === id && mv(e)); for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, () => { id = null; joy = [0, 0]; push = 0; s.classList.remove('dash'); k.style.transform = ''; }); }
-function emote(e) { if (e === 'selfie') { startSelfie(); return; } if (e === 'wear') { openWear(); return; } if (e === 'rocket') { if (now() >= target() && ignite(me, 1) && !rehearsal) send('e', { e }); return; } if (e === 'dance') { me.dancing = !me.dancing; pushState(true); } else if (!me.emote) { me.do(e); send('e', { e }); if (e === 'bow') sfx.pop(); } }
+function emote(e) { if (e === 'selfie') { startSelfie(); return; } if (e === 'wear') { openWear(); return; } if (e === 'rocket') { if (now() >= target() && ignite(me, 1) && !rehearsal) send('e', { e }); return; } if (e === 'dance') { $('dances').hidden = !$('dances').hidden; } else if (!me.emote) { me.do(e); send('e', { e }); if (e === 'bow') sfx.pop(); } }
+// 춤 고르기: 추던 춤을 다시 누르면 멈춘다
+function setDance(i) { const same = me.dancing && me.step === i; me.dancing = !same; me.step = same ? 0 : i; $('dances').hidden = true; pushState(true); }
+DANCES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { b.blur(); setDance(i); }; $('dances').append(b); });
+{ const b = document.createElement('button'); b.type = 'button'; b.textContent = '그만 추기'; b.onclick = () => { b.blur(); me.dancing = false; me.step = 0; $('dances').hidden = true; pushState(true); }; $('dances').append(b); }
 for (const b of $('emotes').children) b.onclick = () => emote(b.dataset.e);
 const speak = x => { me.tag.say(x); log(me.name, x); remember(me.name, x); send('c', { x }); sfx.pop(); };
 $('chat').onsubmit = e => { e.preventDefault(); const x = str($('msg').value, 80); if (!x) return; $('msg').value = ''; speak(x); if (matchMedia('(pointer:fine)').matches) $('msg').blur(); };
@@ -358,6 +373,7 @@ VOL.fx.onchange = () => sfx.pop();
 $('btnSound').onclick = () => { $('btnSound').blur(); showVol($('vol').hidden); }; $('vMute').onclick = () => { $('vMute').blur(); mute(!muted); };
 $('vIos').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 addEventListener('pointerdown', e => { if (!$('vol').hidden && !e.target.closest?.('#vol,#btnSound')) showVol(false); }, true); addEventListener('resize', () => showVol(false));
+$('btnLang').textContent = EN ? '한국어' : 'English'; $('btnLang').onclick = () => { try { localStorage.setItem('ny-lang', EN ? 'ko' : 'en'); } catch { } location.reload(); };
 $('btnPeople').onclick = () => toast((links ? '' : '연결 중이에요. ') + '지금 있는 사람: ' + [me.name, ...[...people.values()].map(p => p.name)].join(', '));
 $('btnInvite').onclick = async () => { const url = inviteUrl(); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: '광란의 카운트다운', text: '자정에 같이 카운트다운하자', url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); toast('초대 링크를 복사했어요. 친구에게 붙여넣으세요.'); } catch { toast('주소창의 링크를 복사해서 보내주세요.'); } };
 $('btnPreview').onclick = () => { if (!isHost || rehearsal || MIDNIGHT - now() < 90000) return; rehearsal = now() + 12000; arcade.close(); toast('12초 뒤 자정이에요. 미리보기 버튼은 나한테만 보여요.'); };
@@ -512,10 +528,10 @@ function frame() {
   // 나
   if (me) {
     let mx = joy[0], mz = joy[1]; if (!typing()) { mx += (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); mz += (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); }
-    const l = Math.hypot(mx, mz); me.moving = l > .15 && me.emote !== 'bow' && !(me.fly >= 0);
+    const px = me.x, pz = me.z, l = Math.hypot(mx, mz); me.moving = l > .15 && me.emote !== 'bow' && !(me.fly >= 0);
     me.dash = me.moving && (push > 1.45 || !typing() && !!(keys.ShiftLeft || keys.ShiftRight)); /* 시프트를 누르거나 스틱을 테두리 밖까지 밀면 달린다 */ if (me.dash && Math.random() < dt * 34) fw.add(me.x + (Math.random() - .5) * .5, (me.a.base || 0) + .15, me.z + (Math.random() - .5) * .5, 0, 1 + Math.random(), 0, WHITE, .3 + Math.random() * .25, .22, 1, 2);
     if (me.moving) { const k = Math.min(1, l) / l * (me.dash ? 16.5 : 8.8) * dt, c = Math.cos(yaw), s = Math.sin(yaw), wob = Math.sin(t * 2) * me.drunk * .35, dx = (mx * c + mz * s) * k, dz = (-mx * s + mz * c) * k; me.x += dx * Math.cos(wob) - dz * Math.sin(wob); me.z += dx * Math.sin(wob) + dz * Math.cos(wob); const r = Math.atan2(dx, dz); me.r += Math.atan2(Math.sin(r - me.r), Math.cos(r - me.r)) * Math.min(1, dt * 14); }
-    for (const [cx, cz, cr] of COLLIDE) { const dx = me.x - cx, dz = me.z - cz, d = Math.hypot(dx, dz) || .01, m = cr + .4; if (d < m) { me.x = cx + dx / d * m; me.z = cz + dz / d * m; } } confine(me, PLAZA.r, 10.2, 95 + SH);
+    for (const [cx, cz, cr] of COLLIDE) { const dx = me.x - cx, dz = me.z - cz, d = Math.hypot(dx, dz) || .01, m = cr + .4; if (d < m) { me.x = cx + dx / d * m; me.z = cz + dz / d * m; } } confine(me, PLAZA.r, 10.2, 95 + SH); stageWalk(me, px, pz);
     pushState(); nearStall = null; { let q = 1; for (const s of SPOTS) { if (s.id === 'old' && party) continue; const d = Math.hypot(me.x - s.x, me.z - s.z) / (s.r || 3.6); if (d < q) { q = d; nearStall = s; } } }
     const use = nearStall && !(nearStall.id === me.held) ? nearStall.use + (costOf(nearStall) ? ` (${costOf(nearStall)}냥)` : '') : ''; if ($('btnUse').dataset.v !== use) { $('btnUse').dataset.v = use; $('btnUse').textContent = use; $('btnUse').hidden = !use; }
     const it = DRINK.includes(me.held) ? '건배' : me.held && me.held !== 'spark' ? '한 입 먹기' : me.held === 'spark' ? '스파클라 끄기' : ''; if ($('btnItem').dataset.v !== it) { $('btnItem').dataset.v = it; $('btnItem').textContent = it; $('btnItem').hidden = !it; }
@@ -540,7 +556,7 @@ function frame() {
     const show = fest && partyT0 > 0 && pt > 11 && (pt - 11) % 20 < 6; if (show && !skyOn && !document.hidden) [-15, 15, 0, -20, 20].forEach((x, i) => cues.push([pt + .2 + i * .75, () => fw.launch(x * .4, -18, tall ? x * .6 : x, 31 + (i % 2) * 5, -27, BIG[i % 3], true)])); skyOn = show;
     if (me.moving || drag) touched = t; sky += ((show && !calm && t - touched > 2 ? 1 : 0) - sky) * Math.min(1, dt * 2.2); const fov = (tall ? 68 : 58) + sky * 8; if (Math.abs(camera.fov - fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
     if (t < turnBack && !drag) yaw += (Math.round(yaw / (2 * PI)) * 2 * PI - yaw) * Math.min(1, dt * 4);
-    const free = !arcade.on, d = 8.8 * zoom, up = (party ? 2.2 : 1.5) + sky * 4.6; _v.set(me.x + Math.sin(yaw) * d, clamp((party ? 2.9 : 3.5) + (zoom - 1) * 4 - pitch * .5, .6, 9), me.z + Math.cos(yaw) * d); confine(_v, PLAZA.r + 4, 13.6, 105 + SH, 8.9, 53.6); if (free) cam.lerp(_v, 1 - Math.exp(-6 * dt)); _v.set(me.x - Math.sin(yaw) * 6, 2.9 + up + pitch + me.y * .85, me.z - Math.cos(yaw) * 6); if (free) look.lerp(_v, 1 - Math.exp(-7 * dt));
+    const free = !arcade.on, d = 8.8 * zoom, up = (party ? 2.2 : 1.5) + sky * 4.6; _v.set(me.x + Math.sin(yaw) * d, clamp((party ? 2.9 : 3.5) + (zoom - 1) * 4 - pitch * .5, .6, 9) + (me.a.base || 0) * .8, me.z + Math.cos(yaw) * d); confine(_v, PLAZA.r + 4, 13.6, 105 + SH, 8.9, 53.6); if (free) cam.lerp(_v, 1 - Math.exp(-6 * dt)); _v.set(me.x - Math.sin(yaw) * 6, 2.9 + up + pitch + me.y * .85 + (me.a.base || 0) * .8, me.z - Math.cos(yaw) * 6); if (free) look.lerp(_v, 1 - Math.exp(-7 * dt));
   } else { const a = Math.sin(t * .12) * .06; cam.set(Math.sin(a) * 16, 3.2, 17); look.set(0, tall ? 1.5 : 5.6, -6); if (preview) preview.root.position.set(tall ? 0 : 1.7, tall ? 4.15 : .3, tall ? 9 : 10); if (!tall && preview) look.x = 0; }
   if (me && arcade.on) { const g = arcade.spot(); cam.lerp(_v.set(...g.cam), 1 - Math.exp(-5 * dt)); look.lerp(_v.set(...g.look), 1 - Math.exp(-6 * dt)); const w = innerWidth, h = innerHeight; tall ? camera.setViewOffset(w, h, 0, h * .3, w, h) : camera.setViewOffset(w, h, -(w >= 1000 && h > 640 ? Math.min(350, w * .27) : Math.min(230, w * .16)), 0, w, h); }
   runGames(dt, t, ms);

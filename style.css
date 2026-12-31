@@ -230,3 +230,7 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 @media(prefers-reduced-motion:reduce){#champName{animation:none}#champ i{display:none}}
 
 #stick.dash{border-color:var(--sun);box-shadow:0 0 0 4px var(--hot)}
+
+/* ── 춤 고르기 ── */
+#dances{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:300px}#dances[hidden]{display:none}#dances button{background:var(--sun);color:var(--ink);font:20px var(--sign);min-height:46px;padding:0 13px}#dances button:last-child{background:var(--ink);color:var(--fg)}
+#btnLang{position:absolute;right:12px;top:12px;z-index:3;background:var(--ink);color:var(--fg);font:17px var(--sign);min-height:40px;padding:0 12px}html[lang=en] #emotes button{font-size:16px}
