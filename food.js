@@ -1,16 +1,15 @@
-// 먹자골목: 알전구 달린 포장마차 여섯 곳과 점원 동물
+// 먹자골목: 알전구 달린 포장마차 다섯 곳, 게임 가게 세 곳과 점원 동물
 import * as T from './vendor/three.module.min.js';
 import { wet, probe, festoon } from './post.js';
-import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=12';
+import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=13';
 const { sph, low, cone, cyl, box } = G, PI = Math.PI;
 export const PLAZA = { z: 13, r: 35 }, SH = 20; // 광장 중심과 반지름, 먹자골목을 뒤로 민 거리
 export const FOODS = [
   { id: 'yaki', name: '야끼소바', use: '야끼소바 먹기', s: -1, z: 43, clerk: 'tiger', c: '#e2402f', hi: ['어서옵쇼! 방금 볶았습니다', '어서옵쇼! 면발이 살아있어요'], give: ['마요네즈 듬뿍 드렸어요', '새해니까 공짜예요'], yum: ['후루룩', '면치기 한다', '존맛'] },
   { id: 'soju', name: '소주 한 잔', use: '소주 받기', s: 1, z: 43, clerk: 'bear', c: '#2f8f5b', hi: ['어서옵쇼! 한 잔 받으세요', '어서옵쇼! 오늘은 외상 됩니다'], give: ['첫 잔은 원샷이에요', '안주는 눈물입니다'], yum: ['크으', '쓰다 써', '한 잔 더'] },
   { id: 'odeng', name: '어묵', use: '어묵 먹기', s: -1, z: 56, clerk: 'otter', c: '#3f78b8', hi: ['어서옵쇼! 국물은 무한리필', '어서옵쇼! 제가 직접 잡았어요'], give: ['꼬치는 양심껏 세주세요', '국물도 드세요'], yum: ['앗 뜨거', '국물 끝내준다', '호호'] },
-  { id: 'bung', name: '붕어빵', use: '붕어빵 먹기', s: 1, z: 56, clerk: 'cat', c: '#e9a32a', hi: ['어서옵쇼! 팥이냥 슈크림이냥', '어서옵쇼! 생선은 제가 먹었어요'], give: ['머리부터 드세요', '꼬리까지 팥 찼어요'], yum: ['바삭', '머리부터 먹는 편', '팥이다'] },
+  { id: 'bung', name: '붕어빵', use: '붕어빵 먹기', s: 1, z: 69, clerk: 'cat', c: '#e9a32a', hi: ['어서옵쇼! 팥이냥 슈크림이냥', '어서옵쇼! 생선은 제가 먹었어요'], give: ['머리부터 드세요', '꼬리까지 팥 찼어요'], yum: ['바삭', '머리부터 먹는 편', '팥이다'] },
   { id: 'tteok', name: '떡볶이', use: '떡볶이 먹기', s: -1, z: 69, clerk: 'pig', c: '#f0567a', hi: ['어서옵쇼! 순대는 없어요', '어서옵쇼! 맵찔이 환영'], give: ['많이 매워요', '떡 하나 더 드렸어요'], yum: ['쓰읍 하', '맵다 매워', '쿨피스 어딨어'] },
-  { id: 'hotteok', name: '호떡', use: '호떡 먹기', s: 1, z: 69, clerk: 'rabbit', c: '#8a5fc0', hi: ['어서옵쇼! 꿀 조심하세요', '어서옵쇼! 떡은 제가 쳤어요'], give: ['입천장 조심하세요', '꿀 흘러요 빨리'], yum: ['꿀 흐른다', '입천장 까졌다', '쫀득'] },
 ].map(f => ({ ...f, z: f.z + 13 + SH, x: f.s * 9.2, food: 1 }));
 export const FOOD_IDS = FOODS.map(f => f.id);
 
@@ -22,7 +21,6 @@ const PARTS = {
   odeng: () => [[cyl, '#d9a86a', [0, .28, 0], [.013, .72, .013]], ...[0, 1, 2, 3].map(i => [sph, i % 2 ? '#e0ad66' : '#edc27f', [i % 2 ? .035 : -.035, .26 + i * .115, 0], [.13, .06, .055], [0, 0, i % 2 ? .35 : -.35]])],
   bung: () => [[sph, '#d08a3a', [0, .22, 0], [.2, .13, .075]], [cone, '#c67c2e', [-.23, .22, 0], [.12, .16, .05], [0, 0, -1.57]], [cone, '#c67c2e', [.02, .35, 0], [.09, .1, .035]], [sph, '#3a2015', [.12, .25, .062], .02], [sph, '#3a2015', [.12, .25, -.062], .02], ...[-.08, -.01].flatMap(x => [.07, -.07].map(z => [sph, '#a9651f', [x, .21, z * .95], [.012, .07, .014]])), [box, '#fff8ea', [-.02, .08, 0], [.26, .16, .16]]],
   tteok: () => [[cyl, '#fff8ea', [0, .09, 0], [.19, .18, .19]], [cyl, '#e23a22', [0, .185, 0], [.18, .02, .18]], ...Array.from({ length: 7 }, (_, i) => [sph, i % 3 ? '#f0502e' : '#ff7a4a', [Math.cos(i * 2.2) * .09, .21 + i % 2 * .03, Math.sin(i * 2.2) * .09], [.095, .032, .032], [0, i * 1.3, .1]]), [box, '#e8b266', [.03, .25, .05], [.11, .015, .09], [.2, .5, 0]], [sph, '#fffdf2', [-.08, .25, -.04], [.05, .055, .05]], [cyl, '#c98d52', [.08, .33, 0], [.009, .34, .009], [0, 0, -.35]]],
-  hotteok: () => [[cone, '#fff8ea', [0, .13, 0], [.15, .26, .15], [PI, 0, 0]], [cyl, '#d9943f', [0, .3, 0], [.2, .06, .2], [.35, 0, 0]], [sph, '#c47a28', [0, .33, .01], [.16, .025, .16], [.35, 0, 0]], [sph, '#7a3a14', [.05, .345, .06], [.05, .015, .04], [.35, 0, 0]]],
 };
 const geo = {}; export const foodGeo = id => geo[id] ||= bake(PARTS[id]());
 
@@ -55,15 +53,15 @@ export function buildAlley(root, collide, phone) {
   for (let j = 0; j < 12; j++) { const z0 = 36 + j * 5, a = j % 2 ? 1 : -1; for (let i = 0; i <= 14; i++) { const u = i / 14; bulbs.push([a * (7 - u * 14), 5.6 - Math.sin(u * PI) * .9, z0 + u * 5]); } }
 
   // 게임 가게: 음식 가게와 같은 줄무늬 천막에 키만 높다. 기계는 games.js가 안에 놓는다
-  for (const f of [{ s: -1, name: '펀치', c: '#e2402f', id: 'punch', clerk: 'bear', hi: ['한 대 치고 가세요!', '올해 쌓인 거 여기다 푸세요', '1등 하면 30냥 드려요'], give: ['와 기계 살려', '손목 괜찮으세요?', '작년보다 세지셨네'] }, { s: 1, name: '돌림판', c: '#0c7d74', id: 'wheel', clerk: 'frog', hi: ['돌려 돌려 돌림판!', '10냥에 한 번이요. 50냥도 나와요', '꽝은 없어요. 필요 없는 건 있어요'], give: ['돌아갑니다!', '손 떼세요, 돌아가요'] }]) {
-    const s = f.s, z = 43, X = v => s * v, roof = [], tent = { f: { s, z: z + SH }, mats: [], a: 1 };
+  for (const f of [{ s: -1, name: '펀치', c: '#e2402f', id: 'punch', clerk: 'bear', hi: ['한 대 치고 가세요!', '올해 쌓인 거 여기다 푸세요', '1등 하면 30냥 드려요'], give: ['와 기계 살려', '손목 괜찮으세요?', '작년보다 세지셨네'] }, { s: 1, name: '돌림판', c: '#0c7d74', id: 'wheel', clerk: 'frog', hi: ['돌려 돌려 돌림판!', '10냥에 한 번이요. 50냥도 나와요', '꽝은 없어요. 필요 없는 건 있어요'], give: ['돌아갑니다!', '손 떼세요, 돌아가요'] }, { s: 1, z: 69, name: '풍선', c: '#3f78b8', id: 'balloon', clerk: 'rabbit', hi: ['터뜨리면 엽전 드려요!', '다트 여덟 개, 작은 풍선이 비싸요', '황금 풍선은 150점이에요'], give: ['팡팡 잘 터지네', '제 귀는 풍선 아니에요', '아깝다 한 판 더!'] }]) {
+    const s = f.s, z = f.z || 43, X = v => s * v, roof = [], tent = { f: { s, z: z + SH }, mats: [], a: 1 };
     for (const dz of [-4.4, 4.4]) for (const px of [7.1, 14.3]) add(cyl, '#c9b7a6', [X(px), 2.4, z + dz], [.07, 4.8, .07]);
     for (let i = 0; i < 9; i++) { const zz = z - 4.4 + (i + .5) * .978, col = i % 2 ? '#fff1da' : f.c; for (const k of [-1, 1]) roof.push([box, col, [X(10.7) + k * 1.95, 5.25, zz], [4.1, .07, .98], [0, 0, -k * .26]]); roof.push([box, col, [X(6.76), 4.6, zz], [.06, .4, .98]], [cyl, col, [X(6.76), 4.4, zz], [.49, .06, .26], [0, 0, 1.57]]); add(box, i % 2 ? '#ffe6c4' : f.c, [X(14.4), 2.35, zz], [.08, 4.6, .98]); }
     const rm = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ff9040', emissiveIntensity: .3, transparent: true, side: T.DoubleSide }); scene.add(new T.Mesh(bake(roof), rm)); tent.mats.push(rm);
     const front = board(f.name, 4.6, 1.05, f.c, '#fffdf0', 82); front.position.set(X(6.66), 5.55, z); front.rotation.y = -s * PI / 2; scene.add(front); tent.mats.push(front.material);
     for (let i = 0; i < 15; i++) bulbs.push([X(6.72), 4.92, z - 4.2 + i * .6]); for (let i = 0; i < 12; i++) bulbs.push([X(14.1), 4.5, z - 4 + i * .73]);
-    { const a = new Animal(f.clerk, { seed: s > 0 ? .4 : .7 }), x = X(9.5), cz = z - 2.5; a.root.position.set(x, 0, cz); a.root.rotation.y = -s * (PI / 2 + .5); scene.add(a.root); collide.push([x, cz + SH, .6]); // 기계 옆에서 손님을 부르는 점원
-      const band = new T.Mesh(new T.TorusGeometry(.395, .05, 8, 24).rotateX(PI / 2 - .15), new T.MeshLambertMaterial({ color: f.c })); band.position.set(0, .53, -.02); band.scale.set(1, 1.1, .97); a.head.add(band);
+    { const a = new Animal(f.clerk, { seed: s > 0 ? .4 : .7, scarf: f.clerk === 'frog' ? 172 : null }), x = X(9.5), cz = z - 2.5; a.root.position.set(x, 0, cz); a.root.rotation.y = -s * (PI / 2 + .5); scene.add(a.root); collide.push([x, cz + SH, .6]); // 기계 옆에서 손님을 부르는 점원
+      const band = new T.Mesh(new T.TorusGeometry(.395, .05, 8, 24).rotateX(PI / 2 - .15), new T.MeshLambertMaterial({ color: f.c })); band.position.set(0, .53, -.02); band.scale.set(1, 1.1, .97); if (f.clerk !== 'frog') a.head.add(band); /* 개구리는 눈이 머리 위로 솟아서 띠 대신 목도리 */
       staff.push({ a, f: { ...f, x: X(8.6), z: z + SH }, x, z: cz + SH, wave: 0, inside: false }); }
     tents.push(tent);
   }
@@ -83,7 +81,6 @@ export function buildAlley(root, collide, phone) {
     if (f.id === 'odeng') { add(box, '#c8ced6', [X(11.6), 1.25, z], [1.3, .4, 3.4]); add(box, '#d9a653', [X(11.6), 1.452, z], [1.14, .02, 3.2]); for (let i = 0; i < 12; i++) it(11.35 + i % 2 * .5, 1.1, -1.4 + i * .25, 1.35, i % 3 * .3); it(11.1, 1.07, 2.5, 1.5); }
     if (f.id === 'bung') { add(box, '#2f2a33', [X(11.7), 1.16, z + .4], [1.2, .2, 3]); for (let i = 0; i < 8; i++) { add(box, '#46404c', [X(11.45 + i % 2 * .55), 1.28, z - .8 + (i >> 1) * .75], [.48, .05, .6]); add(sph, '#d08a3a', [X(11.45 + i % 2 * .55), 1.32, z - .8 + (i >> 1) * .75], [.12, .06, .22]); } for (let i = 0; i < 5; i++) it(11.05, 1.02, -2.7 + i * .3, 1.6, 1.3); }
     if (f.id === 'tteok') { add(cyl, '#c8ced6', [X(11.6), 1.17, z], [1, .24, 1]); add(cyl, '#d8321c', [X(11.6), 1.3, z], [.93, .03, .93]); for (let i = 0; i < 34; i++) { const a = i * 2.4, r = Math.sqrt(i / 34) * .8; add(sph, i % 4 ? '#f0502e' : '#ff8a5a', [X(11.6) + Math.cos(a) * r, 1.34 + i % 3 * .02, z + Math.sin(a) * r], [.2, .06, .06], [0, a * 1.7, 0]); } it(11, 1.07, -2.2, 1.7); it(11, 1.07, 2.2, 1.7, .4); }
-    if (f.id === 'hotteok') { add(box, '#3a3038', [X(11.7), 1.15, z], [1.2, .16, 3.2]); for (let i = 0; i < 8; i++) { add(cyl, i % 3 ? '#d9943f' : '#f3dca8', [X(11.42 + i % 2 * .56), 1.26, z - 1.15 + (i >> 1) * .75], [.24, .06, .24]); } it(11, 1.02, -2.4, 1.6); it(11, 1.02, 2.4, 1.6, .5); }
     // 점원: 흰 머리띠
     const a = new Animal(f.clerk, { seed: (z * .13 + s * .2 + 1) % 1 }); a.root.position.set(X(13), 0, z + .2); a.root.rotation.y = -s * PI / 2; a.shades.visible = false; scene.add(a.root);
     const band = new T.Mesh(new T.TorusGeometry(.395, .05, 8, 24).rotateX(PI / 2 - .15), new T.MeshLambertMaterial({ color: '#fffdf5' })); band.position.set(0, .53, -.02); band.scale.set(1, 1.1, .97); a.head.add(band);

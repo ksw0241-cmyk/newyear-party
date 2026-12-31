@@ -182,3 +182,5 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 /* 엽전 */
 #purse,#purseTo{margin:0;font:400 19px/1.2 var(--sign);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:none}#purse{margin-top:7px;font-size:23px;color:var(--sun)}#purseTo:empty{display:none}
 #log{top:calc(152px + var(--st))}@media(max-width:640px){#log{top:calc(142px + var(--st))}#purse{font-size:21px;margin-top:5px}#purseTo{font-size:16px}}
+/* 풍선 다트 */
+#game.balloon #gCv{cursor:none;touch-action:none}@media(max-width:640px){#game.balloon #gCv{height:min(290px,43vh)}}
