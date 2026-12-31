@@ -214,8 +214,21 @@ $('yGo').onclick = e => { e.preventDefault(); const v = videoId($('yurl').value)
 // ── 입장
 let kind = PLAYABLE.includes(store.get('ny-kind')) ? store.get('ny-kind') : pick(PLAYABLE), preview = null;
 $('nick').value = store.get('ny-name') || '';
-for (const k of PLAYABLE) { const b = document.createElement('button'); b.type = 'button'; b.textContent = KINDS[k].name; b.setAttribute('role', 'radio'); b.dataset.k = k; b.onclick = () => choose(k); $('kinds').append(b); }
-function choose(k) { kind = k; for (const b of $('kinds').children) b.setAttribute('aria-checked', b.dataset.k === k); if (preview) scene.remove(preview.root); preview = new Animal(k, { scarf: 12 }); scene.add(preview.root); }
+// 고르기 칸에 넣을 동물 얼굴을 게임 속 모델 그대로 찍는다
+const faces = (() => {
+  const N = 144, rt = new T.WebGLRenderTarget(N, N, { samples: 4 }), s = new T.Scene(), c = new T.PerspectiveCamera(18.5, 1, .1, 30), px = new Uint8Array(N * N * 4), out = {}, key = new T.DirectionalLight('#fff4e0', 2.6); key.position.set(-2, 4, 5); s.add(key, new T.HemisphereLight('#ffffff', '#c08a70', 2));
+  for (const k of PLAYABLE) {
+    const a = new Animal(k, { seed: .3 }); a.root.rotation.y = .22; a.update(.016, 0, 0, { mode: 'stand' }); s.add(a.root); c.position.set(0, 1.5 + .1, 5.2); c.lookAt(0, 1.62, 0);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); s.remove(a.root);
+    const v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d'), im = g.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = ((N - 1 - y) * N + x) * 4, o = (y * N + x) * 4, al = px[i + 3] / 255; for (let q = 0; q < 3; q++) im.data[o + q] = al ? 255 * Math.pow(Math.min(1, px[i + q] / 255 / al), 1 / 2.2) : 0; im.data[o + 3] = px[i + 3]; }
+    g.putImageData(im, 0, 0); out[k] = v;
+  }
+  renderer.setRenderTarget(null); rt.dispose(); return out;
+})();
+for (const k of PLAYABLE) { const b = document.createElement('button'); b.type = 'button'; b.append(faces[k]); b.setAttribute('aria-label', KINDS[k].name); b.title = KINDS[k].name; b.setAttribute('role', 'radio'); b.dataset.k = k; b.onclick = () => choose(k); $('kinds').append(b); }
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'anyone'; b.textContent = '아무나'; b.onclick = () => choose(pick(PLAYABLE.filter(k => k !== kind))); $('kinds').append(b); }
+function choose(k) { kind = k; $('kindName').textContent = KINDS[k].name; for (const b of $('kinds').children) if (b.dataset.k) b.setAttribute('aria-checked', b.dataset.k === k); if (preview) scene.remove(preview.root); preview = new Animal(k, { scarf: 12 }); scene.add(preview.root); }
 choose(kind); $('roomNote').textContent = madeRoom ? '새 방이에요. 입장한 뒤 "친구 부르기"로 링크를 보내세요.' : '초대받은 방으로 들어가요.';
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
@@ -354,7 +367,7 @@ function frame() {
     if (me.moving || drag) touched = t; sky += ((show && !calm && t - touched > 2 ? 1 : 0) - sky) * Math.min(1, dt * 2.2); const fov = (tall ? 68 : 58) + sky * 8; if (Math.abs(camera.fov - fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
     if (t < turnBack && !drag) yaw += (Math.round(yaw / (2 * PI)) * 2 * PI - yaw) * Math.min(1, dt * 4);
     const d = 8.8 * zoom, up = (party ? 2.2 : 1.5) + sky * 4.6; _v.set(me.x + Math.sin(yaw) * d, clamp((party ? 2.9 : 3.5) + (zoom - 1) * 4 - pitch * .5, .6, 9), me.z + Math.cos(yaw) * d); confine(_v, 29, 13.6, 92, 7.5, 37.4); cam.lerp(_v, 1 - Math.exp(-6 * dt)); _v.set(me.x - Math.sin(yaw) * 6, 2.9 + up + pitch + me.y * .85, me.z - Math.cos(yaw) * 6); look.lerp(_v, 1 - Math.exp(-7 * dt));
-  } else { const a = Math.sin(t * .12) * .06; cam.set(Math.sin(a) * 16, 3.2, 17); look.set(0, tall ? 1.5 : 5.6, -6); if (preview) preview.root.position.set(tall ? 0 : 1.7, tall ? 2.75 : .3, tall ? 9.5 : 10); if (!tall && preview) look.x = 0; }
+  } else { const a = Math.sin(t * .12) * .06; cam.set(Math.sin(a) * 16, 3.2, 17); look.set(0, tall ? 1.5 : 5.6, -6); if (preview) preview.root.position.set(tall ? 0 : 1.7, tall ? 4.15 : .3, tall ? 9 : 10); if (!tall && preview) look.x = 0; }
   if (me) world.alley.fade(me, cam, dt);
   camera.position.copy(cam); if (shake > .01) { shake *= Math.exp(-dt * 1.5); camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; } camera.lookAt(look);
   if (fest && !calm) camera.rotateZ(Math.sin(beat * PI) * .008);

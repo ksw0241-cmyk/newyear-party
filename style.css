@@ -1,6 +1,6 @@
-:root{--ink:#3a1830;--fg:#fff6ea;--paper:rgba(74,34,62,.9);--hot:#e2503f;--sun:#ffcf5a;--kb:0px;--line:1.5px solid rgba(255,255,255,.34);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root{--ink:#2b1226;--fg:#fff6ea;--paper:#2b1226;--hot:#d9261c;--sun:#ffd21f;--sign:"Do Hyeon","Apple SD Gothic Neo",sans-serif;--kb:0px;--line:3px solid var(--ink);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#4a2440;color:var(--fg);font:600 16px/1.35 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;user-select:none;-webkit-user-select:none}
+html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#4a2440;color:var(--fg);font:600 16px/1.35 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;word-break:keep-all;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 #yt{position:absolute;left:0;top:0;width:640px;height:360px;transform-origin:0 0;background:#000;visibility:hidden}
 #yt iframe,#ytp{display:block;width:100%;height:100%;border:0}
@@ -81,3 +81,66 @@ textarea{resize:none;display:block;margin-bottom:14px}.row{display:flex;gap:8px;
 /* 불꽃이 요란해도 읽히도록 큰 글씨 뒤에 진한 띠를 깐다 */
 #big.text:not(:empty)::before{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;top:calc(var(--bt) - .2em);height:1.95em;background:rgba(38,14,46,.88);border-block:.05em solid var(--sun);transform:rotate(-2deg);animation:band .3s ease-out both}
 @keyframes band{from{transform:rotate(-2deg) scaleX(0)}}
+
+/* ── 전단지와 포장마차 간판 ── */
+button{font:400 18px/1 var(--sign);border:0;border-radius:0;color:#fff}
+button:active{filter:none;transform:translateY(2px)}
+input,textarea{border-radius:0}
+#join form,#music{background:var(--sun);color:var(--ink);border:0;border-radius:0;box-shadow:9px 9px 0 rgba(30,8,28,.55)}
+#join form{position:relative;width:min(410px,100%);padding:26px 24px 0;transform:rotate(-1.2deg)}
+#join form::before,#music::before{content:"";position:absolute;left:50%;top:-13px;width:104px;height:27px;margin-left:-52px;background:rgba(255,248,225,.72);transform:rotate(2deg)}
+h1{font-size:clamp(50px,9vw,68px);line-height:.94;color:var(--hot);letter-spacing:-.02em;transform:rotate(-3deg);margin:0 0 14px;-webkit-text-stroke:9px #fff;paint-order:stroke fill;filter:drop-shadow(4px 4px 0 var(--ink))}
+h1 span{display:block}h1 span+span{margin-left:.1em}
+h2{font-size:30px;color:var(--hot)}
+#join p{font:400 20px/1.25 var(--sign)}#join label,.lab{font:400 18px/1.2 var(--sign)}.lab b{font-weight:400;color:#fff;background:var(--ink);padding:1px 8px;margin-left:4px}
+#join input,#music input{border:3px solid var(--ink)}
+#join input{font:400 20px/1.2 var(--sign)}
+#kinds{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:0;margin:0 0 14px}
+#kinds button{padding:0;min-height:0;aspect-ratio:1;background:#fff;overflow:hidden;border-radius:50%;position:relative}
+#kinds canvas{display:block;width:100%;height:100%}
+#kinds [aria-checked=true]{background:var(--hot);box-shadow:0 0 0 3px var(--ink);transform:scale(1.1) rotate(-5deg);z-index:1}
+#btnJoin{font:400 30px/1 "Black Han Sans",sans-serif;min-height:62px;box-shadow:0 5px 0 var(--ink)}#btnJoin:active{transform:translateY(5px);box-shadow:none}
+#join #roomNote{font-size:16px;margin:16px 0 14px}
+#tear{display:flex;margin:0 -24px;border-top:2px dashed var(--ink);height:62px}
+#tear i{flex:1;display:grid;place-items:center;writing-mode:vertical-rl;font:400 17px/1 var(--sign);background:var(--sun);border-right:2px solid var(--ink)}
+#tear i:last-child{border:0}#tear i:nth-child(2){transform:rotate(3deg);transform-origin:top}#tear i:nth-child(7){transform:rotate(-4deg);transform-origin:top}
+#join form{background:linear-gradient(var(--sun),var(--sun)) top/100% calc(100% - 62px) no-repeat;box-shadow:none;filter:drop-shadow(8px 8px 0 rgba(30,8,28,.55))}
+#tear i:empty{background:none;border-color:transparent}
+/* 위쪽 도구: 하나로 이어진 간판 */
+#tools{gap:0;background:var(--ink);max-width:none}
+#tools button{background:none;padding:0 15px}#tools button+button{box-shadow:inset 1px 0 rgba(255,255,255,.22)}#tools .hot{background:var(--hot)}
+#clock span,#log{font-family:var(--sign);font-weight:400}#clock span{font-size:19px}
+#log{font-size:17px;text-shadow:none;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}#log .sys{color:#fff}
+/* 춤 버튼: 동그란 스티커 */
+#emotes{gap:4px}#emotes button{width:72px;height:72px;padding:0;border-radius:50%;font-size:20px;white-space:normal;line-height:1.05}
+#emotes [data-e=dance]{background:var(--hot);transform:rotate(-7deg)}#emotes [data-e=bow]{background:#0c7d74;transform:rotate(4deg)}#emotes [data-e=jump]{background:var(--sun);color:var(--ink);transform:rotate(-3deg)}#emotes #btnRocket{background:var(--ink);color:var(--sun);transform:rotate(6deg)}
+#emotes button:active{transform:scale(.9)}
+#btnUse,#btnItem{font:400 25px/1 "Black Han Sans",sans-serif;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+/* 덕담 줄 */
+#chat{gap:0;border:3px solid var(--ink);background:#fff}#chat input{border:0}#chat input:focus-visible{outline-offset:-3px}
+#btnLuck{background:var(--sun);color:var(--ink)}#btnSend{background:var(--ink)}
+/* 이름표와 말풍선 */
+.tag b{font:400 18px/1.1 var(--sign);background:none;border-radius:0;padding:0;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.tag.me b{background:none;color:var(--sun)}
+.tag.stall b{font-size:20px;border:0;border-radius:0;padding:4px 10px;-webkit-text-stroke:0;transform:rotate(-2deg)}
+.tag p{position:relative;border:0;border-radius:14px;margin-bottom:7px;font-weight:600}
+.tag p::after{content:"";position:absolute;left:50%;bottom:-8px;border:solid transparent;border-width:9px 8px 0 3px;border-top-color:#fff}
+/* 창 */
+dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr{color:#a3120b!important}
+#lantern{color:var(--ink);background:repeating-linear-gradient(90deg,rgba(150,50,10,.16) 0 2px,transparent 2px 44px),linear-gradient(#ffd98a,#ffb65c 60%,#ff8a3c);border-radius:50% 50% 8px 8px/74px 74px 8px 8px;padding-top:44px;box-shadow:0 0 90px #ff9d3f}
+#lantern h2{color:#8a1a0c;text-align:center}
+#wish{background:none;border:0;border-bottom:2px solid #8a1a0c;font:400 25px/1.35 var(--sign);text-align:center}#wish::placeholder{color:#7a3a1c}
+#toast{border-radius:0;font:400 18px/1.35 var(--sign)}
+@media(max-width:640px){
+  #tools{display:grid;grid-template-columns:auto auto;max-width:none}#tools button{font-size:17px;padding:0 12px}#btnPreview{grid-column:1/-1}
+  #tools button+button{box-shadow:inset 1px 1px rgba(255,255,255,.18)}
+  #log{font-size:16px;width:48vw}
+  #emotes{flex-wrap:wrap-reverse;justify-content:flex-end;max-width:216px}#emotes button{width:66px;height:66px;font-size:18px;padding:0}
+  #join form{padding:18px 16px 0;transform:none}h1{font-size:44px;margin-bottom:9px;-webkit-text-stroke-width:7px}h1 span{display:inline-block}h1 span+span{margin-left:0}
+  #join p{font-size:18px}#kinds{margin:0 0 10px;padding:0;overflow:visible}#btnJoin{min-height:54px;font-size:26px}#join #roomNote{margin:13px 0 9px}
+  #tear{margin:0 -16px;height:46px}#tear i{font-size:15px}#join form{background-size:100% calc(100% - 46px)}
+}
+#kinds #anyone{background:var(--ink);color:var(--sun);font-size:16px}
+@media(max-width:640px){#joinTime,#join label{display:none}#join form{padding-top:20px}#join #nick{margin-bottom:9px}#tear{height:38px}#join form{background-size:100% calc(100% - 38px)}#tear i{font-size:14px;letter-spacing:-1px}#kinds #anyone{font-size:14px}}
+#lantern{width:min(330px,calc(100vw - 28px));padding:56px 22px 20px}#lantern .row{justify-content:center}#wish{min-height:128px}#wish:focus-visible{outline:0;border-bottom-width:4px}
+.tag.me{z-index:1}
