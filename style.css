@@ -1,0 +1,83 @@
+:root{--ink:#3a1830;--fg:#fff6ea;--paper:rgba(74,34,62,.9);--hot:#e2503f;--sun:#ffcf5a;--kb:0px;--line:1.5px solid rgba(255,255,255,.34);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#4a2440;color:var(--fg);font:600 16px/1.35 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#yt{position:absolute;left:0;top:0;width:640px;height:360px;transform-origin:0 0;background:#000;visibility:hidden}
+#yt iframe,#ytp{display:block;width:100%;height:100%;border:0}
+#yt.on{visibility:visible}
+#yt.dock{z-index:40;transform:none!important;left:50%;top:calc(120px + var(--st));width:min(560px,94vw);height:auto;aspect-ratio:16/9;margin-left:max(-280px,-47vw)}
+#dock{position:absolute;z-index:41;left:50%;top:calc(126px + var(--st) + min(315px,52.9vw));width:min(560px,94vw);margin-left:max(-280px,-47vw);display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink);padding:8px 8px 8px 14px;font-size:14px}
+#yerr{color:#ff8b9b;min-height:1.35em;margin:6px 0 10px}#music p:first-of-type{margin:0 0 12px}#music .row{flex-wrap:wrap}#yGo{flex:1 0 100%}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--paper);border:var(--line);border-radius:5px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:active{filter:brightness(1.35)}
+button:disabled{opacity:.55}
+.hot{background:var(--hot);color:#fff}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,textarea{user-select:text;-webkit-user-select:text;color:var(--ink);background:#fff;border:var(--line);border-radius:5px;min-height:44px;padding:8px 14px;width:100%;font-size:16px}
+#lens{position:absolute;inset:0;pointer-events:none}
+@media(pointer:fine){#lens::before,#lens::after{content:"";position:absolute;left:0;right:0;backdrop-filter:blur(3px)}
+#lens::before{top:0;height:20%;mask-image:linear-gradient(#000 20%,transparent)}#lens::after{bottom:0;height:15%;mask-image:linear-gradient(transparent,#000 80%)}}
+#tags{z-index:0;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;will-change:transform}
+.tag b{font-weight:400;font-size:14px;color:#fff;background:rgba(74,34,62,.8);border-radius:9px;padding:1px 8px;white-space:nowrap}
+.tag.me b{background:var(--hot)}
+.tag.stall b{background:var(--sun);color:var(--ink);font-size:16px;border:2px solid var(--ink)}
+.tag p{margin:0;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:5px;padding:5px 11px;max-width:210px;width:max-content;font-size:16px;overflow-wrap:anywhere;text-align:center;animation:pop .25s cubic-bezier(.3,1.8,.6,1)}
+@keyframes pop{from{transform:scale(.3)}}
+#hud{z-index:1;position:absolute;inset:0;pointer-events:none}
+#hud button,#hud form{pointer-events:auto}
+#top{position:absolute;top:calc(10px + var(--st));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#clock{color:#fff;line-height:1;text-shadow:0 2px 0 var(--ink),0 0 14px rgba(20,8,50,.6)}
+#clock span{display:block;font-size:16px;margin-bottom:3px}
+#clock b{font:400 clamp(34px,6vw,54px)/1 "Black Han Sans",sans-serif;color:var(--sun);font-variant-numeric:tabular-nums}
+#tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:560px}
+#dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c9b9a0;margin-right:7px}
+#dot.on{background:#27b35a}
+#log{position:absolute;left:12px;top:calc(98px + var(--st));width:min(330px,56vw);display:flex;flex-direction:column;gap:4px;font-size:15px;color:#fff;text-shadow:0 1px 2px #3a1830,0 0 6px #3a1830}
+#log div{overflow-wrap:anywhere;transition:opacity 1s}#log b{font-weight:400;color:var(--sun);margin-right:6px}#log .sys{color:#cfe8ff}
+#chat{position:absolute;left:12px;right:12px;bottom:calc(12px + max(var(--sb),var(--kb)));display:flex;gap:8px;max-width:680px;margin:auto}
+#chat input{flex:1}
+#acts{position:absolute;right:12px;bottom:calc(74px + max(var(--sb),var(--kb)));display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+#emotes{display:flex;gap:8px}
+#btnUse,#btnItem{font-size:20px;min-height:56px;padding:0 20px;background:var(--sun);color:var(--ink)}
+#btnItem{background:var(--hot);color:#fff}
+#stick{position:absolute;left:18px;bottom:calc(80px + var(--sb));width:116px;height:116px;border-radius:50%;background:rgba(255,244,217,.2);border:2.5px solid rgba(255,244,217,.6);pointer-events:auto;touch-action:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--paper);border:var(--line)}
+@media(pointer:coarse){#stick{display:block}}
+#big{z-index:1;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;color:var(--sun);font:400 min(52vw,52vh)/.95 "Black Han Sans",sans-serif;-webkit-text-stroke:.035em var(--ink);paint-order:stroke fill}
+#big span{animation:slam .9s cubic-bezier(.2,1.5,.4,1) both}
+#big.text{--bt:19vh;font-size:min(15vw,17vh);align-content:start;padding-top:var(--bt)}
+@media(max-width:700px){#big.text{--bt:max(190px,28vh)}}
+#big.text span{animation:slam .5s cubic-bezier(.2,1.6,.4,1) both,wig .39s ease-in-out .5s infinite alternate}
+#big small{font-size:.42em;color:#fff;-webkit-text-stroke:.06em var(--ink);paint-order:stroke fill;margin-top:.25em}
+@keyframes slam{from{transform:scale(2.4) rotate(-9deg);opacity:0}}
+@keyframes wig{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+#flash{position:absolute;inset:0;background:#fff3c9;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#join{z-index:2;position:absolute;inset:0;display:grid;align-items:center;justify-items:start;padding:calc(14px + var(--st)) clamp(14px,6vw,90px) calc(14px + var(--sb));overflow:auto}
+#join form{background:var(--paper);border:var(--line);border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5);padding:22px;width:min(390px,100%)}
+h1{font:400 clamp(38px,9vw,52px)/1.02 "Black Han Sans",sans-serif;margin:0 0 8px;color:var(--sun)}
+h2{font:400 26px/1.1 "Black Han Sans",sans-serif;margin:0 0 12px}
+#join p{margin:0 0 14px}#join label,.lab{display:block;margin:0 0 5px}
+#kinds{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px;padding-bottom:3px}#nick{margin-bottom:14px}
+#kinds button{padding:0 12px;border-radius:5px}
+#kinds [aria-checked=true]{background:var(--sun);color:var(--ink)}
+#btnJoin{width:100%;font-size:22px;min-height:56px}
+#join #roomNote{margin:12px 0 0;font-size:15px}
+dialog{border:var(--line);border-radius:8px;background:var(--paper);color:var(--fg);padding:20px;width:min(400px,calc(100vw - 28px));box-shadow:0 20px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(40,14,32,.45)}
+textarea{resize:none;display:block;margin-bottom:14px}.row{display:flex;gap:8px;justify-content:flex-end}
+#toast{z-index:50;position:absolute;left:50%;top:32%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:5px;padding:10px 18px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:86vw}
+#toast.on{opacity:1}
+@media(max-width:640px){
+  #top{flex-direction:row}#tools{max-width:210px;gap:7px}#tools button{padding:0 10px;font-size:15px}
+  #join{align-items:end;padding-bottom:calc(12px + var(--sb))}#join form{padding:16px 16px 18px}
+  h1{font-size:36px}h1 br{display:none}#join p{margin-bottom:9px}#nick{margin-bottom:10px}
+  #kinds{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 5px;scrollbar-width:none}#kinds button{flex:none}
+  #log{top:calc(114px + var(--st));width:50vw;font-size:14px}#emotes button{padding:0 11px}#chat button{padding:0 11px}
+}
+@media(prefers-reduced-motion:reduce){#big span,.tag p{animation:none!important}}
+/* 불꽃이 요란해도 읽히도록 큰 글씨 뒤에 진한 띠를 깐다 */
+#big.text:not(:empty)::before{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;top:calc(var(--bt) - .2em);height:1.95em;background:rgba(38,14,46,.88);border-block:.05em solid var(--sun);transform:rotate(-2deg);animation:band .3s ease-out both}
+@keyframes band{from{transform:rotate(-2deg) scaleX(0)}}
