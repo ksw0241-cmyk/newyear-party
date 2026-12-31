@@ -3,8 +3,9 @@ import { champagne } from './props.js';
 import { FOODS, FOOD_IDS, foodGeo, confine } from './food.js';
 import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js';
 import { Post, capture } from './post.js';
-import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=6';
-import * as audio from './audio.js?v=3';
+import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=7';
+import * as audio from './audio.js?v=7';
+import { Arcade, GAMES, ITEMS, BOARD, GLYPHS } from './games.js?v=7';
 import { connect } from './net.js';
 import { Jukebox, videoId } from './youtube.js?v=5';
 
@@ -40,7 +41,7 @@ const target = () => rehearsal || MIDNIGHT;
 const renderer = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 700);
-await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"', '복새해2027양:많이받으세요까지조심히들어가대박건강광란의허리춤신청곡습니다먹자골목음악클럽덩' + FOODS.map(f => f.name).join('')), document.fonts.load('600 40px "IBM Plex Sans KR"', '새해 복')]).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"', '복새해2027양:많이받으세요까지조심히들어가대박건강광란의허리춤신청곡습니다먹자골목음악클럽덩' + GLYPHS + FOODS.map(f => f.name).join('')), document.fonts.load('600 40px "IBM Plex Sans KR"', '새해 복')]).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
 const world = buildWorld(scene), fw = new Fireworks(scene, world, sfx), lanterns = new Lanterns(scene), post = new Post(renderer, matchMedia('(pointer:coarse)').matches);
 world.screen('', '', false, 0); if (post.on) for (const p of world.probes) capture(renderer, scene, p, 256); // 젖은 바닥에 비칠 풍경
 let ratio = Math.min(matchMedia('(pointer:coarse)').matches ? 1.6 : 2, devicePixelRatio);
@@ -64,8 +65,8 @@ class Tag {
 // 광란의 파티는 12시 1분까지 딱 1분. 끝나면 다들 지쳐서 한마디씩 하고 집에 간다
 const HOME_AT = () => 60, HOME_SAY = ['아 집 가서 자야지', '개피곤하다', '내 허리 어디 갔냐', '라면 먹고 자자', '택시 잡히나', '엉덩이가 아직도 뜨거워', '씻지 말고 자야지', '난 여기서 잘래', '전화하지 마라 잔다', '막차 끊겼대', '해장국 먹을 사람', '한 발짝도 못 가겠다', '올해는 운동한다 진짜', '집이 왜 이렇게 머냐', '나 두고 가지 마', '조심히들 들어가'];
 let wasHome = false, turnBack = 0;
-const SPOTS = [...STALLS, { id: 'dj', name: '음악 모니터', use: '신청곡 틀기', x: 0, z: -6.6 }, ...FOODS], DRINK = ['champ', 'soju'];
-const stallTags = STALLS.map(s => new Tag(s.name, 'stall'));
+const SPOTS = [...STALLS, ...GAMES, { id: 'dj', name: '음악 모니터', use: '신청곡 틀기', x: 0, z: -6.6 }, ...FOODS], DRINK = ['champ', 'soju'];
+const stallTags = STALLS.map(s => new Tag(s.name, 'stall')), gameTags = GAMES.map(s => new Tag(s.name, 'stall')); for (const g of GAMES) COLLIDE.push([...g.at, g.id === 'punch' ? 1 : g.id === 'wheel' ? 1.3 : .8]);
 
 // 먹자골목 점원과 단골
 const staff = world.alley.staff; for (const q of staff) q.tag = new Tag('');
@@ -135,12 +136,13 @@ class Person {
     }
     this.tag.place(this.x, this.y + this.a.p.y + (this.kind === 'rabbit' ? 3.1 : 2.55), this.z);
   }
+  own(k) { if (k === this.item) return; this.item = k; this.tag.em?.remove(); if (ITEMS[k]) { this.tag.em = document.createElement('em'); this.tag.em.textContent = ITEMS[k] + ' 주인'; this.tag.b.before(this.tag.em); } }
   gone() { scene.remove(this.a.root); this.tag.remove(); }
 }
 
 // ── 구경꾼 동물들
 const NK = ['redsheep', 'bear', 'capy', 'cat', 'pig', 'frog', 'tiger', 'penguin', 'rabbit', 'horse', 'sheep', 'otter', 'pig', 'bear', 'cat', 'frog', 'bear', 'rabbit'], DANCERS = [6, 7, 10, 11, 16, 17]; // 클럽 붙박이들
-const NP = [[-5.0, -5.4], [4.6, -5.4], [-6.0, -3.4], [6.4, -3.9], [-16.8, -5.4], [16.8, -5.4], [29.2, .2], [33.6, 1.6], [-5.6, 4.4], [5.8, 4.8], [29.6, 6.4], [34.6, 5.2], [-14.0, 17.0], [14.3, 17.0], [-9.0, 19.8], [9.2, 20.4], [35, -1.4], [31.4, 3.8]];
+const NP = [[-5.0, -5.4], [4.6, -5.4], [-6.0, -3.4], [6.4, -3.9], [-16.8, -5.4], [16.8, -5.4], [29.2, .2], [34.8, 3.1], [-5.6, 4.4], [5.8, 4.8], [29.6, 6.4], [34.6, 5.2], [-14.0, 17.0], [14.3, 17.0], [-9.0, 19.8], [9.2, 20.4], [36.2, 2.4], [31.4, 3.8]];
 const npcs = NP.map(([x, z], i) => { const a = new Animal(NK[i], { seed: (i * .37 + .11) % 1 }); a.root.position.set(x, 0, z); const club = DANCERS.indexOf(i); a.root.rotation.y = club >= 0 ? Math.atan2(24 - x, 3 - z) : i % 3 ? Math.atan2(-x, 6 - z) : PI + (i - 8) * .1; const r0 = a.root.rotation.y; scene.add(a.root); const col = [x, z, .75]; COLLIDE.push(col); a.wear = i % 2 === 0; return { club, col, i, x0: x, z0: z, step: 0, r: r0, r0, fly: -1, a, x, z, lazy: i % 3 === 1, d: (i * .37 % 1) * 1.4, tag: new Tag('') }; });
 const giant = new Animal('redsheep', { seed: .02 }); giant.root.scale.setScalar(20.5); giant.shades.visible = true; giant.root.visible = false; giant.shadow.visible = false; scene.add(giant.root);
 const oldHorse = new Animal('horse', { seed: .5 }); oldHorse.root.position.set(-7.2, 1.68, -9.4); scene.add(oldHorse.root); const horseTag = new Tag('2026년 담당');
@@ -173,14 +175,15 @@ function doToast(p) {
 }
 
 function onMessage(m) {
+  if ((m.t === 's' || m.t === 'a') && m.a) hearBid(m.a);
   if ((m.t === 's' || m.t === 'm') && m.m) heardMusic(m.m); // 곡 정보는 모두가 계속 나눠서, 한 번 놓치거나 늦게 들어와도 같이 듣는다
   let p = people.get(m.i);
   if (m.t === 's') {
     const nm = str(m.nm, 10) || '손님', k = PLAYABLE.includes(m.k) ? m.k : 'rabbit', c = num(m.c, 0, 360);
     if (p && (p.name !== nm || p.kind !== k)) { p.gone(); people.delete(m.i); p = null; }
     if (!p) { if (people.size >= 40) return; p = new Person(m.i, nm, k, c, false); p.x = num(m.x, -30, 40); p.z = num(m.z, -30, 90); people.set(m.i, p); log('', `${nm} 님이 광장에 왔어요`, true); sfx.lantern(); count(); pushState(true); }
-    if (num(m.n, 0, 1e12) < (p.n || 0)) return; p.n = m.n; // 두 경로 중 늦게 온 옛 위치는 무시
-    p.nx = num(m.x, -30, 40); p.nz = num(m.z, -30, 90); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
+    if (num(m.n, 0, 1e15) < (p.n || 0)) return; p.n = m.n; // 두 경로 중 늦게 온 옛 위치는 무시
+    p.nx = num(m.x, -30, 40); p.nz = num(m.z, -30, 90); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
   }
   if (m.t === 'h') { pushState(true); const first = [myId, ...people.keys()].filter(i => i !== m.i).sort()[0]; if (first === myId && (hist.length || wishes.length || juke.st)) send('y', { to: m.i, log: hist, w: wishes, m: juke.st }); return; }
   if (m.t === 'y') { if (m.to !== myId || onMessage.got) return; onMessage.got = 1; heardMusic(m.m); if (Array.isArray(m.log)) for (const e of m.log.slice(-12)) if (Array.isArray(e)) { const n = str(e[0], 10), x = str(e[1], 80); if (x) { log(n, x); remember(n, x); } } if (Array.isArray(m.w)) for (const e of m.w.slice(-14)) if (Array.isArray(e)) { const x = str(e[0], 44); if (x) addWish(x, str(e[1], 10), 0, 0, num(e[2], 0, 1), true); } return; }
@@ -190,6 +193,7 @@ function onMessage(m) {
   if (m.t === 'c') { const x = str(m.x, 80); if (x) { p.tag.say(x); log(p.name, x); remember(p.name, x); sfx.pop(); } }
   if (m.t === 'e' && ['bow', 'jump'].includes(m.e)) p.do(m.e);
   if (m.t === 'e' && m.e === 'rocket' && now() >= MIDNIGHT) ignite(p);
+  if (m.t === 'g' && BOARD.includes(m.g)) { const v = Math.round(num(m.v, 0, 1000)); arcade.record(m.g, p.name, v); boast(p, m.g, v); }
   if (m.t === 'k') doToast(p);
   if (m.t === 'f') fw.launch(num(m.x, -30, 40), num(m.z, -30, 90), num(m.tx, -30, 30), num(m.ty, 8, 20, 12), -9, /^(t:.{1,4}|peony|ring|willow|heart|giant|comet|crackle)$/.test(m.k) ? m.k : 'peony', false, 3.2, true);
   if (m.t === 'l') { const x = str(m.x, 44); if (x) { addWish(x, p.name, p.x, p.z, num(m.s, 0, 1), false); log(p.name, '풍등: ' + x); sfx.lantern(); } }
@@ -199,7 +203,40 @@ let lastTune = 0, lastSend = 0, lastKey = '', seq = Date.now();
 function pushState(force) {
   if (!me) return; const t = performance.now(), key = [me.x.toFixed(2), me.z.toFixed(2), me.r.toFixed(2), me.held, me.dancing].join();
   if (!force && t - lastSend < (key === lastKey ? 2500 : 130 + people.size * 9)) return; lastSend = t; lastKey = key;
-  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
+  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, it: me.item ?? -1, b: BOARD.map(g => bests[g] || 0), ...(bid && now() < bid.end + 2000 ? { a: bid } : {}), ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
+}
+
+// ── 오락과 엽전
+const bests = {}, soon = () => target() - now() < 40000 && target() - now() > -HOME_AT() * 1000; let coins = Math.round(num(Number(store.get('ny-coin') ?? 100), 0, 99999, 100)), danced = false;
+const earn = n => { coins = Math.max(0, coins + n); store.set('ny-coin', coins); };
+const boast = (p, g, v) => { const nm = GAMES.find(q => q.id === g).name; p.tag.say(`${nm} ${v}점`, 3600); log('', `${p.name} 님 ${nm} ${v}점`, true); };
+const arcade = new Arcade(scene, { sfx, now, BEAT: audio.BEAT,
+  onOpen: g => { danced = me.dancing; [me.x, me.z, me.r] = g.stand; me.hold(''); if (g.id === 'ddr') me.dancing = true; pushState(true); },
+  onClose: () => { me.dancing = danced; camera.clearViewOffset(); pushState(true); },
+  onAct: (e, v) => { me.do(e === 'throw' ? 'toast' : 'jump'); if (e === 'punch') { if (!calm) shake = v / 1800; if (v > 750) spray(-6.7, 2.2, 29.3, 50); } },
+  onScore: (g, v, c) => { earn(c); bests[g] = Math.max(bests[g] || 0, v); arcade.record(g, me.name, v); boast(me, g, v); send('g', { g, v }); } });
+// 경매: 돌림판이 멈추면 방 전체에 열린다. 상태를 모두가 나눠 갖고 가장 높은 값이 이긴다
+let bid = null, soldId = '';
+const SPIN = 4500;
+function hearBid(a) {
+  if (!a || typeof a.id !== 'string' || a.id.length > 24 || !ITEMS[a.k] || ![a.t, a.end, a.bid].every(Number.isFinite) || a.bid < 0 || a.bid > 99999 || Math.abs(now() - a.t) > 70000 || a.end > a.t + SPIN + 40000) return;
+  const n = { id: a.id, k: a.k, t: a.t, end: a.end, bid: Math.floor(a.bid), who: str(a.who, 24), nm: str(a.nm, 10), by: str(a.by, 10) };
+  if (!bid || bid.id !== n.id) { if (n.id === soldId || bid && bid.id !== soldId && (bid.t < n.t || bid.t === n.t && bid.id < n.id)) return; bid = n; log('', `${n.by} 님이 돌림판을 돌렸어요`, true); return; }
+  bid.end = Math.max(bid.end, n.end); if (n.bid > bid.bid || n.bid === bid.bid && n.who && n.who < bid.who) { bid.bid = n.bid; bid.who = n.who; bid.nm = n.nm; if (now() > bid.t + SPIN) sfx.pop(); }
+}
+function spinWheel() { if (bid && bid.id !== soldId) { toast('지금 경매가 끝나면 돌릴 수 있어요'); return; } const t = now(); hearBid({ id: myId + Math.floor(t % 1e7), k: Math.floor(Math.random() * ITEMS.length), t, end: t + SPIN + 15000, bid: 0, who: '', nm: '', by: me.name }); send('a', { a: bid }); }
+for (const b of $('auction').querySelectorAll('button')) b.onclick = () => { const t = now(); if (!bid || t > bid.end || t < bid.t + SPIN) return; if (bid.who === myId) { toast('이미 제일 높게 불렀어요'); return; } const v = bid.bid + Number(b.dataset.b); if (v > coins) { toast('엽전이 모자라요. 게임을 하면 벌 수 있어요'); return; } bid = { ...bid, bid: v, who: myId, nm: me.name, end: Math.min(bid.t + SPIN + 40000, Math.max(bid.end, t + 5000)) }; sfx.coin(); send('a', { a: bid }); };
+let aKey = '';
+function runGames(dt, t, ms) {
+  arcade.update(dt, t); if (arcade.on && soon()) { arcade.close(); toast('곧 자정이에요. 광장으로 모이세요!'); }
+  gameTags.forEach((g, i) => { const s = GAMES[i]; me && !arcade.on && Math.hypot(me.x - s.at[0], me.z - s.at[1]) < 24 ? g.place(s.at[0], s.tag, s.at[1]) : g.el.hidden = true; });
+  if (bid && arcade.wheel(bid, ms) && me && Math.hypot(me.x - 7.4, me.z - 28.9) < 16) sfx.clack();
+  const live = !!me && bid && bid.id !== soldId && ms > bid.t + SPIN && !soon(); if ($('auction').hidden === !!live) $('auction').hidden = !live;
+  if (live) { const s = Math.max(0, Math.ceil((bid.end - ms) / 1000)), key = [bid.id, bid.bid, bid.who, s, coins].join(); if (key !== aKey) { aKey = key; $('aItem').textContent = ITEMS[bid.k]; $('aBid').textContent = bid.who ? `${bid.who === myId ? '내가' : bid.nm + ' 님이'} ${bid.bid}냥 불렀어요` : '아직 아무도 안 불렀어요'; $('aSec').textContent = s + '초'; $('aCoin').textContent = `내 엽전 ${coins}냥`; } }
+  if (bid && bid.id !== soldId && ms > bid.end + 700) { // 낙찰
+    soldId = bid.id; const w = bid.who === myId ? me : people.get(bid.who), item = ITEMS[bid.k]; if (!me) return; if (!bid.who) { log('', `${item} 유찰. 아무도 안 샀어요`, true); return; }
+    log('', `${bid.nm} 님이 ${bid.bid}냥에 ${item} 낙찰`, true); sfx.gavel(); if (w === me) { earn(-bid.bid); me.own(bid.k); pushState(true); toast(`${item} 낙찰! 이름표에 달아드렸어요`); } if (w) { w.tag.say(`${item} 내 거다`, 4500); spray(w.x, 3, w.z, 60); }
+  }
 }
 
 // ── 무대 음악: 영상과 시작 시각만 나눠 갖고 각자 유튜브에서 재생한다
@@ -235,7 +272,7 @@ choose(kind); $('roomNote').textContent = madeRoom ? '새 방이에요. 입장�
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
   scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now();
-  $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); log('', '가판대에 가까이 가면 버튼이 떠요. 노래는 무대 앞에서 신청해요. 오른쪽은 클럽, 뒤쪽은 먹자골목이에요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
+  $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); log('', '가판대에 가까이 가면 버튼이 떠요. 노래는 무대 앞에서 신청해요. 오른쪽 클럽에 디디알과 다트, 뒤쪽 먹자골목에 펀치와 돌림판 경매가 있어요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
   try { net = await connect(code, myId, onMessage, n => { const was = links; links = n; count(); if (n > was) { pushState(true); send('h'); } }); } catch { toast('실시간 연결에 실패했어요. 새로고침해 주세요.'); }
 };
 addEventListener('pagehide', () => net?.bye());
@@ -244,7 +281,7 @@ addEventListener('pointerdown', () => audio.resume(), true);
 setInterval(() => { if (document.hidden) pushState(true); }, 3000); // 다른 앱을 보는 동안에도 자리는 지킨다
 
 // ── 조작
-const keys = {}, typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('lantern').open || $('music').open;
+const keys = {}, typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('lantern').open || $('music').open || !!arcade.on;
 addEventListener('keydown', e => { if (!me) return; if (typing()) { if (e.key === 'Escape') document.activeElement.blur(); return; } if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { $('msg').focus(); e.preventDefault(); return; } keys[e.code] = true; if (e.repeat) return; if (e.code === 'Space') { document.activeElement?.blur?.(); emote('jump'); e.preventDefault(); } if (e.code === 'KeyE') $('btnUse').hidden || $('btnUse').click(); if (e.code === 'KeyF') $('btnItem').hidden || $('btnItem').click(); });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let yaw = 0, pitch = 0, joy = [0, 0], drag = null, zoom = 1, pinch = 0; const fingers = new Map(), setZoom = z => { zoom = clamp(z, .55, 2.4); };
@@ -261,7 +298,7 @@ $('btnLuck').onclick = () => { $('msg').value = pick(LUCK); };
 $('btnSound').onclick = () => { const b = $('btnSound'), m = b.classList.toggle('off'); audio.setMuted(m); juke.mute(m); b.title = m ? '소리 켜기' : '소리 끄기'; b.setAttribute('aria-label', b.title); };
 $('btnPeople').onclick = () => toast((links ? '' : '연결 중이에요. ') + '지금 있는 사람: ' + [me.name, ...[...people.values()].map(p => p.name)].join(', '));
 $('btnInvite').onclick = async () => { const url = inviteUrl(); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: '광란의 카운트다운', text: '자정에 같이 카운트다운하자', url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); toast('초대 링크를 복사했어요. 친구에게 붙여넣으세요.'); } catch { toast('주소창의 링크를 복사해서 보내주세요.'); } };
-$('btnPreview').onclick = () => { if (!isHost || rehearsal || MIDNIGHT - now() < 90000) return; rehearsal = now() + 12000; toast('12초 뒤 자정이에요. 미리보기 버튼은 나한테만 보여요.'); };
+$('btnPreview').onclick = () => { if (!isHost || rehearsal || MIDNIGHT - now() < 90000) return; rehearsal = now() + 12000; arcade.close(); toast('12초 뒤 자정이에요. 미리보기 버튼은 나한테만 보여요.'); };
 let nearStall = null, lastShot = 0;
 $('btnUse').onclick = () => {
   const s = nearStall; if (!s) return;
@@ -270,6 +307,7 @@ $('btnUse').onclick = () => {
   if (s.id === 'rocket') { if (performance.now() - lastShot < 700) return; lastShot = performance.now(); const k = pick(['giant', 'comet', 'crackle', 'giant', 'ring', 'willow', 'heart', 't:복', 't:대박', 't:' + me.name.slice(0, 4)]), d = { x: s.x, z: s.z, tx: +((Math.random() - .5) * 16).toFixed(1), ty: +(10.5 + Math.random() * 4).toFixed(1), k }; fw.launch(d.x, d.z, d.tx, d.ty, -9, k, false, 3.2, true); send('f', d); }
   if (s.food) { me.hold(s.id); s.id === 'soju' ? sfx.cork() : sfx.pop(); pushState(true); const q = staff.find(q => q.f === s); q.tag.say(pick(s.give), 2800); q.wave = 1.2; }
   if (s.id === 'dj') openMusic();
+  if (GAMES.includes(s)) { if (soon()) toast('지금은 자정 파티부터 즐겨요'); else if (me.fly >= 0) return; else if (s.id === 'wheel') spinWheel(); else arcade.open(s.id); }
   if (s.id === 'lantern') { $('lantern').showModal(); $('wish').focus(); }
 };
 $('btnItem').onclick = () => { if (me.held && me.held !== 'spark') { if (!me.emote && me.sips > 0) { send('k'); doToast(me); } } else if (me.held === 'spark') { me.hold(''); pushState(true); } };
@@ -346,7 +384,7 @@ function frame() {
     const l = Math.hypot(mx, mz); me.moving = l > .15 && me.emote !== 'bow' && !(me.fly >= 0);
     if (me.moving) { const k = Math.min(1, l) / l * 7.6 * dt, c = Math.cos(yaw), s = Math.sin(yaw), wob = Math.sin(t * 2) * me.drunk * .35, dx = (mx * c + mz * s) * k, dz = (-mx * s + mz * c) * k; me.x += dx * Math.cos(wob) - dz * Math.sin(wob); me.z += dx * Math.sin(wob) + dz * Math.cos(wob); const r = Math.atan2(dx, dz); me.r += Math.atan2(Math.sin(r - me.r), Math.cos(r - me.r)) * Math.min(1, dt * 14); }
     for (const [cx, cz, cr] of COLLIDE) { const dx = me.x - cx, dz = me.z - cz, d = Math.hypot(dx, dz) || .01, m = cr + .4; if (d < m) { me.x = cx + dx / d * m; me.z = cz + dz / d * m; } } confine(me, 25, 10.2, 82);
-    pushState(); nearStall = SPOTS.find(s => Math.hypot(me.x - s.x, me.z - s.z) < 3.6) || null;
+    pushState(); nearStall = null; { let q = 1; for (const s of SPOTS) { const d = Math.hypot(me.x - s.x, me.z - s.z) / (s.r || 3.6); if (d < q) { q = d; nearStall = s; } } }
     const use = nearStall && !(nearStall.id === me.held) ? nearStall.use : ''; if ($('btnUse').dataset.v !== use) { $('btnUse').dataset.v = use; $('btnUse').textContent = use; $('btnUse').hidden = !use; }
     const it = DRINK.includes(me.held) ? '건배' : me.held && me.held !== 'spark' ? '한 입 먹기' : me.held === 'spark' ? '스파클라 끄기' : ''; if ($('btnItem').dataset.v !== it) { $('btnItem').dataset.v = it; $('btnItem').textContent = it; $('btnItem').hidden = !it; }
     me.update(dt, t, beat, fest);
@@ -368,8 +406,10 @@ function frame() {
     const show = fest && partyT0 > 0 && pt > 11 && (pt - 11) % 20 < 6; if (show && !skyOn && !document.hidden) [-15, 15, 0, -20, 20].forEach((x, i) => cues.push([pt + .2 + i * .75, () => fw.launch(x * .4, -18, tall ? x * .6 : x, 31 + (i % 2) * 5, -27, BIG[i % 3], true)])); skyOn = show;
     if (me.moving || drag) touched = t; sky += ((show && !calm && t - touched > 2 ? 1 : 0) - sky) * Math.min(1, dt * 2.2); const fov = (tall ? 68 : 58) + sky * 8; if (Math.abs(camera.fov - fov) > .02) { camera.fov = fov; camera.updateProjectionMatrix(); }
     if (t < turnBack && !drag) yaw += (Math.round(yaw / (2 * PI)) * 2 * PI - yaw) * Math.min(1, dt * 4);
-    const d = 8.8 * zoom, up = (party ? 2.2 : 1.5) + sky * 4.6; _v.set(me.x + Math.sin(yaw) * d, clamp((party ? 2.9 : 3.5) + (zoom - 1) * 4 - pitch * .5, .6, 9), me.z + Math.cos(yaw) * d); confine(_v, 29, 13.6, 92, 7.5, 37.4); cam.lerp(_v, 1 - Math.exp(-6 * dt)); _v.set(me.x - Math.sin(yaw) * 6, 2.9 + up + pitch + me.y * .85, me.z - Math.cos(yaw) * 6); look.lerp(_v, 1 - Math.exp(-7 * dt));
+    const free = !arcade.on, d = 8.8 * zoom, up = (party ? 2.2 : 1.5) + sky * 4.6; _v.set(me.x + Math.sin(yaw) * d, clamp((party ? 2.9 : 3.5) + (zoom - 1) * 4 - pitch * .5, .6, 9), me.z + Math.cos(yaw) * d); confine(_v, 29, 13.6, 92, 7.5, 37.4); if (free) cam.lerp(_v, 1 - Math.exp(-6 * dt)); _v.set(me.x - Math.sin(yaw) * 6, 2.9 + up + pitch + me.y * .85, me.z - Math.cos(yaw) * 6); if (free) look.lerp(_v, 1 - Math.exp(-7 * dt));
   } else { const a = Math.sin(t * .12) * .06; cam.set(Math.sin(a) * 16, 3.2, 17); look.set(0, tall ? 1.5 : 5.6, -6); if (preview) preview.root.position.set(tall ? 0 : 1.7, tall ? 4.15 : .3, tall ? 9 : 10); if (!tall && preview) look.x = 0; }
+  if (me && arcade.on) { const g = arcade.spot(); cam.lerp(_v.set(...g.cam), 1 - Math.exp(-5 * dt)); look.lerp(_v.set(...g.look), 1 - Math.exp(-6 * dt)); const w = innerWidth, h = innerHeight; tall ? camera.setViewOffset(w, h, 0, h * .3, w, h) : camera.setViewOffset(w, h, -Math.min(230, w * .16), 0, w, h); }
+  runGames(dt, t, ms);
   if (me) world.alley.fade(me, cam, dt);
   camera.position.copy(cam); if (shake > .01) { shake *= Math.exp(-dt * 1.5); camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; } camera.lookAt(look);
   if (fest && !calm) camera.rotateZ(Math.sin(beat * PI) * .008);

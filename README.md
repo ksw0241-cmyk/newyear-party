@@ -1,4 +1,4 @@
 # 광란의 카운트다운
 빌드 없이 그대로 여는 웹 게임. `#` 뒤 글자가 방 코드라서, 같은 링크로 들어오면 같은 방이다.
-- `main.js` 진행·조작·자정 연출 / `animals.js` 동물과 춤 / `world.js` 무대·빌딩·불꽃·풍등 / `post.js` 빛 번짐·반사·미러볼 / `food.js` 먹자골목 / `youtube.js` 무대 모니터 / `audio.js` 음악·효과음 / `net.js` 실시간 접속(암호화)
+- `main.js` 진행·조작·자정 연출 / `animals.js` 동물과 춤 / `world.js` 무대·빌딩·불꽃·풍등 / `post.js` 빛 번짐·반사·미러볼 / `food.js` 먹자골목 / `games.js` 디디알·다트·펀치·돌림판 / `youtube.js` 무대 모니터 / `audio.js` 음악·효과음 / `net.js` 실시간 접속(암호화)
 - 자정은 한국 시각 기준(`MIDNIGHT`).

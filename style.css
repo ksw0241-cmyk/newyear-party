@@ -148,3 +148,20 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 #tools #btnSound{padding:0;width:52px}
 @media(pointer:fine){#emotes [data-e=jump]{display:none}}
 @media(max-width:640px){#tools{grid-template-columns:1fr 52px}#btnInvite{grid-column:1/-1}}
+/* ── 오락 ── */
+.playing #acts,.playing #chat,.playing #stick,.playing #log,.playing #tools{display:none!important}
+#game{position:absolute;z-index:3;left:clamp(14px,6vw,90px);top:50%;transform:translateY(-50%);width:372px;background:var(--sun);color:var(--ink);padding:16px 18px;box-shadow:9px 9px 0 rgba(30,8,28,.55);touch-action:none}
+#game header{display:flex;justify-content:space-between;align-items:center}#game h2{margin:0;font-size:34px}#game #gClose{background:var(--ink);font-size:16px;min-height:44px}
+#gTop,#gMsg{font:400 18px/1.3 var(--sign)}#gTop{display:block;margin:2px 0 8px}#gMsg{margin:10px 0 0;min-height:1.3em}
+#gCv{display:block;width:100%}#game #gHit{width:100%;min-height:60px;margin-top:10px;font:400 28px/1 "Black Han Sans",sans-serif;box-shadow:0 5px 0 var(--ink)}#gHit:active{transform:translateY(5px);box-shadow:none!important}
+#gPad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}#gPad button{background:var(--ink);min-height:62px;padding:0}#gPad svg{width:32px;height:32px;fill:currentColor;display:block;margin:auto;pointer-events:none}#gPad button:nth-child(1){background:#d9261c}#gPad button:nth-child(2){background:#0c7d74}#gPad button:nth-child(3){background:#2b1226;color:var(--sun)}#gPad button:nth-child(4){background:#b8376c}
+#auction{position:absolute;z-index:2;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);display:grid;grid-template-columns:auto auto;gap:2px 18px;align-items:center;background:var(--sun);color:var(--ink);border:3px solid var(--ink);padding:10px 14px;font:400 18px/1.25 var(--sign);box-shadow:5px 5px 0 rgba(30,8,28,.55)}
+#auction b{font:400 25px/1.1 "Black Han Sans",sans-serif;color:#c01d14}#auction i{font:400 25px/1.1 "Black Han Sans",sans-serif;text-align:right}#auction #aBid{grid-row:2}#auction #aCoin{font-size:16px;grid-row:3}#auction div{grid-row:2/4;grid-column:2;display:flex;gap:5px}#auction button{background:var(--ink);padding:0 12px}#auction .hot{background:var(--hot)}#auction i{grid-column:2;grid-row:1}
+.tag em{font:400 15px/1.1 var(--sign);color:var(--ink);background:var(--sun);padding:2px 7px;white-space:nowrap}
+@media(max-width:640px){
+  #game{left:10px;right:10px;top:auto;bottom:calc(10px + var(--sb));transform:none;width:auto;padding:10px 12px}#game h2{font-size:27px}#gTop{margin:0 0 5px;font-size:16px}#gMsg{font-size:16px;margin-top:8px}#game #gHit{min-height:54px;font-size:25px}
+  #gCv{width:auto;max-width:100%;margin:auto}#game.ddr #gCv{height:min(290px,42vh)}#game.dart #gCv{height:min(280px,40vh)}#game.punch #gCv{height:min(190px,28vh)}#game.ddr #gCv,#game.ddr #gPad{width:100%;max-width:300px;margin-inline:auto}#game.ddr #gCv{width:auto}
+  #auction{left:10px;right:10px;top:calc(152px + var(--st));transform:none;padding:8px 10px;gap:2px 8px;font-size:16px}#auction b{font-size:21px}#auction button{padding:0 10px;font-size:16px}
+}
+@media(max-height:640px) and (min-width:641px){#game{padding:10px 16px;width:320px}#game h2{font-size:26px}#game #gHit{min-height:48px}#gCv{width:auto;margin:auto;max-height:52vh}}
+@media(max-width:640px){body:has(#auction:not([hidden])) #log{display:none}#game.ddr #gPad{max-width:calc(min(290px,42vh)*.97)}}

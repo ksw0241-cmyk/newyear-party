@@ -30,8 +30,8 @@ export function buildWorld(scene) {
 
   // 모형에 스탠드를 비춘 듯한 따뜻한 빛과 그림자
   const phone = matchMedia('(pointer:coarse)').matches;
-  scene.add(new T.HemisphereLight('#b9a8ea', '#a8706c', .95));
-  const key = new T.DirectionalLight('#ffd2a0', 1.9); key.position.set(16, 46, 34); key.target.position.set(0, 0, -4); scene.add(key, key.target);
+  scene.add(new T.HemisphereLight('#b9a8ea', '#7d6c96', 1.0));
+  const key = new T.DirectionalLight('#fff0e2', 1.9); key.position.set(16, 46, 34); key.target.position.set(0, 0, -4); scene.add(key, key.target);
   key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -42, right: 42, top: 44, bottom: -42, near: 5, far: 120 }); key.shadow.bias = -.0006; key.shadow.normalBias = .06; key.shadow.radius = 5;
   const rim = new T.DirectionalLight('#ff86a8', .8); rim.position.set(-12, 9, -12); scene.add(rim);
   const pop = new T.PointLight('#ffffff', 0, 90, .6); pop.position.set(0, 18, -16); scene.add(pop); // 불꽃이 터질 때 광장이 물든다
@@ -198,9 +198,9 @@ export function buildWorld(scene) {
   const bulbs = []; for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + .3, b = (i + 1) / 10 * PI * 2 + .3; for (let j = 0; j < 14; j++) { const u = j / 14, x = Math.cos(a) * (1 - u) + Math.cos(b) * u, z = Math.sin(a) * (1 - u) + Math.sin(b) * u; bulbs.push([x * 30, 5 - Math.sin(u * PI) * 1.1, 3 + z * 30]); } }
   // 무대 조명탑에서 광장 양옆 기둥으로 늘어진 줄
   const swag = []; for (const [sx0, i] of [[9.4, 0], [9.4, 9], [-9.4, 4], [-9.4, 5]]) { const a = i / 10 * PI * 2 + .3, x1 = Math.cos(a) * 30, z1 = 3 + Math.sin(a) * 30; for (let j = 0; j <= 26; j++) { const u = j / 26; swag.push([sx0 + (x1 - sx0) * u, 10.6 + (5 - 10.6) * u - Math.sin(u * PI) * 2, -9.2 + (z1 + 9.2) * u]); } }
-  bulbs.push(...swag); festoon(scene, bulbs, '#ffb35c', 1.5);
-  { const n = 26, pool = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), glowMat('#ff9a48', .16, soft), n), q = new T.Matrix4(); for (let i = 0; i < n; i++) { const b = i < 14 ? bulbs[i * 10] : swag[(i - 14) * 9 + 4], k = i < 14 ? 7 : 6; q.makeScale(k, 1, k).setPosition(b[0], .035 + i * .0006, b[2]); pool.setMatrixAt(i, q); } pool.frustumCulled = false; pool.renderOrder = 2; scene.add(pool); }
-  if (!phone) for (const s of [-1, 1]) { const l = new T.PointLight('#ffa552', 60, 22, 1.5); l.position.set(s * 17, 5, 1); scene.add(l); }
+  bulbs.push(...swag); festoon(scene, bulbs, '#ffcd94', 1.2);
+  { const n = 26, pool = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), glowMat('#ffa66a', .08, soft), n), q = new T.Matrix4(); for (let i = 0; i < n; i++) { const b = i < 14 ? bulbs[i * 10] : swag[(i - 14) * 9 + 4], k = i < 14 ? 7 : 6; q.makeScale(k, 1, k).setPosition(b[0], .035 + i * .0006, b[2]); pool.setMatrixAt(i, q); } pool.frustumCulled = false; pool.renderOrder = 2; scene.add(pool); }
+  if (!phone) for (const s of [-1, 1]) { const l = new T.PointLight('#ffbf8c', 42, 22, 1.5); l.position.set(s * 17, 5, 1); scene.add(l); }
   for (let i = 0; i < 40; i++) bulbs.push([-10.1 + i * .518, 1.45, -8.3]);
   const bm = new T.InstancedMesh(new T.SphereGeometry(.13, 12, 9), (() => { const q = new T.MeshBasicMaterial({ fog: false }); q.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'transformed *= smoothstep(4.,11.,-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z);\n#include <project_vertex>'); }; return q; })(), bulbs.length), col = new T.Color();
   bulbs.forEach((b, i) => { m.makeTranslation(...b); bm.setMatrixAt(i, m); }); scene.add(bm);

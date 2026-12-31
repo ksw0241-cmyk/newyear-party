@@ -8,7 +8,7 @@ T.ShaderChunk.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying float vFogY;\n#end
 T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float fogF=smoothstep(fogNear,fogFar,vFogDepth);
   fogF=max(fogF,(1.-exp(-max(0.,vFogDepth-16.)*.017))*exp(-max(vFogY,0.)*.055)*.5);
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.4,.105,.13),fogColor,smoothstep(0.,42.,vFogY)),fogF);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.17,.085,.24),fogColor,smoothstep(0.,42.,vFogY)),fogF);
 #endif`;
 
 // 광장과 골목을 한 번 찍어 두고 젖은 바닥에 비춘다. 상자 안 위치에 맞춰 반사 방향을 바로잡는다
@@ -81,7 +81,7 @@ export class Post {
     this.mix = M({ ...U(), b: { value: null }, t: { value: 0 }, expo: { value: 1.12 }, bloom: { value: .2 } }, `uniform sampler2D b;uniform float t,expo,bloom;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){vec4 s=texture2D(a,v);vec3 c=s.rgb+texture2D(b,v).rgb*bloom;vec2 q=v-.5;c*=expo*(1.-dot(q,q)*.75);c*=.82;float L=max(c.r,max(c.g,c.b))+1e-5;c=mix(aces(c),c/L*aces(vec3(L)),.68);
-        float l=dot(c,vec3(.21,.72,.07));c=mix(vec3(l),c,1.1);c=mix(c,c*c*(3.-2.*c),.35);c=mix(c,c*vec3(1.04,.98,1.06),1.-smoothstep(0.,.35,l));
+        float l=dot(c,vec3(.21,.72,.07));c=mix(vec3(l),c,1.1);c=mix(c,c*c*(3.-2.*c),.35);c=mix(c,c*vec3(1.04,.98,1.06),1.-smoothstep(0.,.35,l));c*=mix(vec3(.86,.99,1.2),vec3(.95,1.,1.06),smoothstep(.1,.8,l));
         c=pow(max(c,0.),vec3(1./2.2));c+=(fract(sin(dot(gl_FragCoord.xy+t,vec2(12.9898,78.233)))*43758.5)-.5)/160.*s.a;gl_FragColor=vec4(c,clamp(s.a,0.,1.));}`);
     this.q = new T.Mesh(new T.PlaneGeometry(2, 2), this.mix); this.q.frustumCulled = false; this.s = new T.Scene(); this.s.add(this.q); this.cam = new T.Camera(); this.z = new T.Vector2();
   }
