@@ -10,6 +10,9 @@ export function start() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
+// 여럿이 외치는 소리. 한 파일에 텐~원(1.1초씩), 해피 뉴 이어, 와아 순서로 들어 있다
+let crowd = null; const yell = (from, dur, vol) => { if (!crowd) return false; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = crowd; g.gain.value = vol; s.connect(g).connect(fx); s.start(ctx.currentTime, from, dur); return true; };
+export async function loadCrowd() { try { const b = await (await fetch('crowd.m4a?v=17')).arrayBuffer(); await new Promise((ok, no) => { const p = ctx.decodeAudioData(b, d => { crowd = d; ok(); }, no); p?.catch?.(no); }); } catch { crowd = null; } }
 export function resume() { ctx?.resume(); }
 export function setLevel(k, v) { level[k] = v; if (ctx) (k === 'mus' ? mus : fx).gain.setTargetAtTime(v, ctx.currentTime, .03); }
 export function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .03); }
@@ -56,6 +59,9 @@ export const sfx = {
   coin: on(() => { const t = now(); tone(988, t, .1, .14, 'square'); tone(1319, t + .09, .35, .14, 'square'); }),
   clack: on(() => noise(now(), .025, .3, 2600, 'bandpass')),
   gavel: on(() => { const t = now(); for (const d of [0, .22, .44]) { tone(310, t + d, .09, .35, 'triangle', 160); noise(t + d, .05, .35, 1200); } }),
+  count: on(n => { sfx.tick(n); if (n >= 1 && n <= 10) yell((10 - n) * 1.1, 1.08, .95); }),
+  newYear: on(() => yell(11, 2.15, 1)),
+  win: on(() => { const t = now(); [[0, 523], [.13, 523], [.26, 523], [.39, 784], [.62, 659], [.78, 1047]].forEach(([d, f], i) => { const l = i === 5 ? .9 : .16; for (const [k, v] of [[1, .13], [1.26, .08], [1.5, .08], [.5, .1]]) tone(f * k, t + d, l, v, 'square'); }); noise(t + .78, 1.1, .2, 5200, 'highpass'); yell(13.2, 2.35, .7); }),
   shutter: on(() => { const t = now(); noise(t, .035, .5, 2600, 'highpass'); noise(t + .09, .05, .4, 1500, 'bandpass'); tone(1900, t, .03, .12, 'square'); }),
   pop: on(() => tone(620, now(), .08, .12, 'sine', 980)),
   lantern: on(() => { const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .11, .6, .12, 'triangle')); }),

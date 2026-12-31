@@ -218,3 +218,15 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 #dressUp h3{margin:9px 0 5px;font:19px var(--sign)}#dressUp{margin-bottom:12px}.pickRow{display:flex;flex-wrap:wrap;gap:6px}.pickRow button{background:#fff;color:var(--ink);font:18px var(--sign);padding:0 11px;min-height:42px}.pickRow [aria-pressed=true]{background:var(--hot);color:#fff}
 #dHue{flex-wrap:nowrap}#dHue button{flex:1;padding:0;max-width:42px;border-radius:50%;aspect-ratio:1;min-height:0}#dHue [aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
 @media(max-width:640px){#wear{padding:14px 13px}#mirror{width:min(150px,21vh);height:min(150px,21vh)}.pickRow{gap:4px}.pickRow button{font-size:16px;padding:0 7px;min-height:40px}#tabs button{min-height:44px;font-size:22px}#wearList{gap:6px 4px}}
+
+/* ── 1등 축하 ── */
+#champ{position:absolute;inset:0;z-index:45;overflow:hidden;pointer-events:none}#champ[hidden]{display:none}
+#champ div{position:absolute;left:-6%;right:-6%;top:27%;padding:20px 8% 22px;text-align:center;background:var(--hot);border-block:7px solid var(--sun);display:flex;flex-direction:column;gap:6px;transform:rotate(-3deg);animation:champ 4.2s cubic-bezier(.2,1.2,.4,1) both}
+#champName{font:400 min(15vw,110px)/1 "Black Han Sans",var(--sign);color:var(--sun);-webkit-text-stroke:.065em var(--ink);paint-order:stroke fill;animation:wig .3s ease-in-out infinite alternate;overflow-wrap:anywhere}
+#champWhat{font:min(7vw,40px)/1.15 var(--sign);color:#fff}
+#champ i{position:absolute;top:-30px;width:13px;height:21px;animation:confet 2.7s var(--d) cubic-bezier(.3,.2,.7,1) both}
+@keyframes champ{0%{transform:translateX(-110%) rotate(-3deg)}9%,88%{transform:rotate(-3deg)}100%{transform:translateX(110%) rotate(-3deg)}}
+@keyframes confet{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){#champName{animation:none}#champ i{display:none}}
+
+#stick.dash{border-color:var(--sun);box-shadow:0 0 0 4px var(--hot)}

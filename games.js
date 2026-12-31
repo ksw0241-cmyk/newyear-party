@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.min.js';
 import { bake, G, plainMat } from './animals.js?v=13';
 const { sph, cyl, box, cone } = G, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INK = '#2b1226', RED = '#d9261c', SUN = '#ffd21f', TEAL = '#0c7d74', CREAM = '#fff3d6';
-export const GLYPHS = '냥0123456789디알다트펀치돌림판경매금붕어빵허리칼퇴로또풍선터뜨리기붉은양()소화기면제권부적해장때려';
+export const GLYPHS = '냥0123456789디알다트펀치돌림판경매금붕어빵허리칼퇴로또풍선터뜨리기붉은양()소화기면제권부적해장때려등';
 export const ITEMS = ['황금 붕어빵', '작년에 두고 온 허리', '엽전 10냥', '칼퇴 이용권', '로또 번호 다섯 개', '엽전 30냥', '엉덩이 소화기', '잔소리 면제권', '엽전 20냥', '전 애인 방지 부적', '평생 해장국', '엽전 50냥'];
 export const COIN = { 2: 10, 5: 30, 8: 20, 11: 50 }; // 엽전 칸은 경매 없이 돌린 사람이 바로 받는다
 const SHORT = ['붕어빵', '허리', '10냥', '칼퇴', '로또', '30냥', '소화기', '면제권', '20냥', '부적', '해장국', '50냥'], SLICE = PI / 6;
