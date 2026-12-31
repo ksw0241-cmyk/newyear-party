@@ -144,3 +144,7 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 @media(max-width:640px){#joinTime,#join label{display:none}#join form{padding-top:20px}#join #nick{margin-bottom:9px}#tear{height:38px}#join form{background-size:100% calc(100% - 38px)}#tear i{font-size:14px;letter-spacing:-1px}#kinds #anyone{font-size:14px}}
 #lantern{width:min(330px,calc(100vw - 28px));padding:56px 22px 20px}#lantern .row{justify-content:center}#wish{min-height:128px}#wish:focus-visible{outline:0;border-bottom-width:4px}
 .tag.me{z-index:1}
+#tools svg{display:block;width:25px;height:25px;margin:auto;fill:currentColor}#tools .w,#tools .x{fill:none;stroke:currentColor;stroke-width:2.6}#btnSound .x,#btnSound.off .w{display:none}#btnSound.off .x{display:block}#btnSound.off{color:#b79db0}
+#tools #btnSound{padding:0;width:52px}
+@media(pointer:fine){#emotes [data-e=jump]{display:none}}
+@media(max-width:640px){#tools{grid-template-columns:1fr 52px}#btnInvite{grid-column:1/-1}}

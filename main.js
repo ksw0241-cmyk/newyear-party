@@ -3,10 +3,10 @@ import { champagne } from './props.js';
 import { FOODS, FOOD_IDS, foodGeo, confine } from './food.js';
 import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js';
 import { Post, capture } from './post.js';
-import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js';
-import * as audio from './audio.js';
+import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=6';
+import * as audio from './audio.js?v=3';
 import { connect } from './net.js';
-import { Jukebox, videoId } from './youtube.js';
+import { Jukebox, videoId } from './youtube.js?v=5';
 
 const $ = id => document.getElementById(id), sfx = audio.sfx, PI = Math.PI;
 const MIDNIGHT = Date.parse('2027-01-01T00:00:00+09:00');
@@ -64,7 +64,7 @@ class Tag {
 // 광란의 파티는 12시 1분까지 딱 1분. 끝나면 다들 지쳐서 한마디씩 하고 집에 간다
 const HOME_AT = () => 60, HOME_SAY = ['아 집 가서 자야지', '개피곤하다', '내 허리 어디 갔냐', '라면 먹고 자자', '택시 잡히나', '엉덩이가 아직도 뜨거워', '씻지 말고 자야지', '난 여기서 잘래', '전화하지 마라 잔다', '막차 끊겼대', '해장국 먹을 사람', '한 발짝도 못 가겠다', '올해는 운동한다 진짜', '집이 왜 이렇게 머냐', '나 두고 가지 마', '조심히들 들어가'];
 let wasHome = false, turnBack = 0;
-const SPOTS = [...STALLS, { id: 'dj', name: '음악 모니터', use: '음악 고르기', x: 0, z: -6.6 }, ...FOODS], DRINK = ['champ', 'soju'];
+const SPOTS = [...STALLS, { id: 'dj', name: '음악 모니터', use: '신청곡 틀기', x: 0, z: -6.6 }, ...FOODS], DRINK = ['champ', 'soju'];
 const stallTags = STALLS.map(s => new Tag(s.name, 'stall'));
 
 // 먹자골목 점원과 단골
@@ -173,6 +173,7 @@ function doToast(p) {
 }
 
 function onMessage(m) {
+  if ((m.t === 's' || m.t === 'm') && m.m) heardMusic(m.m); // 곡 정보는 모두가 계속 나눠서, 한 번 놓치거나 늦게 들어와도 같이 듣는다
   let p = people.get(m.i);
   if (m.t === 's') {
     const nm = str(m.nm, 10) || '손님', k = PLAYABLE.includes(m.k) ? m.k : 'rabbit', c = num(m.c, 0, 360);
@@ -182,34 +183,35 @@ function onMessage(m) {
     p.nx = num(m.x, -30, 40); p.nz = num(m.z, -30, 90); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
   }
   if (m.t === 'h') { pushState(true); const first = [myId, ...people.keys()].filter(i => i !== m.i).sort()[0]; if (first === myId && (hist.length || wishes.length || juke.st)) send('y', { to: m.i, log: hist, w: wishes, m: juke.st }); return; }
-  if (m.t === 'y') { if (m.to !== myId || onMessage.got) return; onMessage.got = 1; setMusic(m.m); if (Array.isArray(m.log)) for (const e of m.log.slice(-12)) if (Array.isArray(e)) { const n = str(e[0], 10), x = str(e[1], 80); if (x) { log(n, x); remember(n, x); } } if (Array.isArray(m.w)) for (const e of m.w.slice(-14)) if (Array.isArray(e)) { const x = str(e[0], 44); if (x) addWish(x, str(e[1], 10), 0, 0, num(e[2], 0, 1), true); } return; }
+  if (m.t === 'y') { if (m.to !== myId || onMessage.got) return; onMessage.got = 1; heardMusic(m.m); if (Array.isArray(m.log)) for (const e of m.log.slice(-12)) if (Array.isArray(e)) { const n = str(e[0], 10), x = str(e[1], 80); if (x) { log(n, x); remember(n, x); } } if (Array.isArray(m.w)) for (const e of m.w.slice(-14)) if (Array.isArray(e)) { const x = str(e[0], 44); if (x) addWish(x, str(e[1], 10), 0, 0, num(e[2], 0, 1), true); } return; }
   if (!p) return; p.seen = performance.now();
   if (performance.now() - (p.lastAct || 0) < 60) return; p.lastAct = performance.now();
   if (m.t === 'b') { log('', `${p.name} 님이 나갔어요`, true); p.gone(); people.delete(m.i); count(); }
   if (m.t === 'c') { const x = str(m.x, 80); if (x) { p.tag.say(x); log(p.name, x); remember(p.name, x); sfx.pop(); } }
   if (m.t === 'e' && ['bow', 'jump'].includes(m.e)) p.do(m.e);
   if (m.t === 'e' && m.e === 'rocket' && now() >= MIDNIGHT) ignite(p);
-  if (m.t === 'm' && setMusic(m.m)) log('', `${p.name} 님이 ${m.m.v ? '음악을 틀었어요' : '음악을 껐어요'}`, true);
   if (m.t === 'k') doToast(p);
   if (m.t === 'f') fw.launch(num(m.x, -30, 40), num(m.z, -30, 90), num(m.tx, -30, 30), num(m.ty, 8, 20, 12), -9, /^(t:.{1,4}|peony|ring|willow|heart|giant|comet|crackle)$/.test(m.k) ? m.k : 'peony', false, 3.2, true);
   if (m.t === 'l') { const x = str(m.x, 44); if (x) { addWish(x, p.name, p.x, p.z, num(m.s, 0, 1), false); log(p.name, '풍등: ' + x); sfx.lantern(); } }
 }
 function count() { $('count').textContent = people.size + 1 + '명'; $('dot').className = links ? 'on' : ''; $('btnPeople').title = links ? '연결됨' : '연결 중'; }
-let lastSend = 0, lastKey = '', seq = Date.now();
+let lastTune = 0, lastSend = 0, lastKey = '', seq = Date.now();
 function pushState(force) {
   if (!me) return; const t = performance.now(), key = [me.x.toFixed(2), me.z.toFixed(2), me.r.toFixed(2), me.held, me.dancing].join();
   if (!force && t - lastSend < (key === lastKey ? 2500 : 130 + people.size * 9)) return; lastSend = t; lastKey = key;
-  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf });
+  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
 }
 
 // ── 무대 음악: 영상과 시작 시각만 나눠 갖고 각자 유튜브에서 재생한다
-const juke = new Jukebox({ now, onVideo: on => world.video(on), onDock: on => { $('dock').hidden = !on; }, onError: s => toast(s) });
-function setMusic(m) { if (!m || typeof m !== 'object' || !Number.isFinite(m.t) || m.t > now() + 60000 || (m.v !== '' && !/^[\w-]{11}$/.test(m.v))) return false; return juke.set({ v: m.v, t: m.t }); }
+const juke = new Jukebox({ now, onVideo: on => { world.video(on); }, onDock: on => { $('dock').hidden = !on; }, onError: s => toast(s) });
+function setMusic(m) { if (!m || typeof m !== 'object' || !Number.isFinite(m.t) || m.t > now() + 60000 || (m.v !== '' && !/^[\w-]{11}$/.test(m.v))) return false; return juke.set({ v: m.v, t: m.t, n: str(m.n, 10) }); }
+const newMusic = v => ({ v, t: Math.max(now(), (juke.st?.t || 0) + 1), n: me?.name || '' });
+function heardMusic(m) { if (setMusic(m) && (m.v || performance.now() - joinedAt > 8000)) log('', `${juke.st.n || '친구'} 님이 ${m.v ? '음악을 틀었어요' : '음악을 껐어요'}`, true); }
 function openMusic() { $('yerr').textContent = ''; $('yOff').hidden = $('yDock').hidden = !juke.active; $('music').showModal(); }
-$('btnMusic').onclick = openMusic; $('yClose').onclick = () => $('music').close(); $('btnUndock').onclick = () => juke.dock(false);
+$('yClose').onclick = () => $('music').close(); $('btnUndock').onclick = () => juke.dock(false);
 $('yDock').onclick = () => { $('music').close(); juke.dock(true); };
-$('yOff').onclick = () => { const m = { v: '', t: now() }; setMusic(m); send('m', { m }); log('', '음악을 껐어요', true); $('music').close(); };
-$('yGo').onclick = e => { e.preventDefault(); const v = videoId($('yurl').value); if (!v) { $('yerr').textContent = '유튜브 영상 링크가 아니에요. 공유 버튼의 링크를 넣어주세요.'; return; } const m = { v, t: now() }; setMusic(m); send('m', { m }); log('', '음악을 틀었어요', true); $('yurl').value = ''; $('music').close(); };
+$('yOff').onclick = () => { const m = newMusic(''); setMusic(m); send('m', { m }); log('', '음악을 껐어요', true); $('music').close(); };
+$('yGo').onclick = e => { e.preventDefault(); const v = videoId($('yurl').value); if (!v) { $('yerr').textContent = '유튜브 영상 링크가 아니에요. 공유 버튼의 링크를 넣어주세요.'; return; } const m = newMusic(v); setMusic(m); send('m', { m }); log('', '음악을 틀었어요', true); $('yurl').value = ''; $('music').close(); };
 
 // ── 입장
 let kind = PLAYABLE.includes(store.get('ny-kind')) ? store.get('ny-kind') : pick(PLAYABLE), preview = null;
@@ -233,7 +235,7 @@ choose(kind); $('roomNote').textContent = madeRoom ? '새 방이에요. 입장�
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
   scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now();
-  $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); log('', '가판대에 가까이 가면 버튼이 떠요. 오른쪽은 클럽, 뒤쪽은 먹자골목이에요', true);
+  $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); log('', '가판대에 가까이 가면 버튼이 떠요. 노래는 무대 앞에서 신청해요. 오른쪽은 클럽, 뒤쪽은 먹자골목이에요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
   try { net = await connect(code, myId, onMessage, n => { const was = links; links = n; count(); if (n > was) { pushState(true); send('h'); } }); } catch { toast('실시간 연결에 실패했어요. 새로고침해 주세요.'); }
 };
 addEventListener('pagehide', () => net?.bye());
@@ -256,7 +258,7 @@ function emote(e) { if (e === 'rocket') { if (now() >= target() && ignite(me, 1)
 for (const b of $('emotes').children) b.onclick = () => emote(b.dataset.e);
 $('chat').onsubmit = e => { e.preventDefault(); const x = str($('msg').value, 80); if (!x) return; $('msg').value = ''; me.tag.say(x); log(me.name, x); remember(me.name, x); send('c', { x }); sfx.pop(); if (matchMedia('(pointer:fine)').matches) $('msg').blur(); };
 $('btnLuck').onclick = () => { $('msg').value = pick(LUCK); };
-$('btnSound').onclick = () => { const m = $('btnSound').textContent === '소리 켬'; audio.setMuted(m); juke.mute(m); $('btnSound').textContent = m ? '소리 끔' : '소리 켬'; };
+$('btnSound').onclick = () => { const b = $('btnSound'), m = b.classList.toggle('off'); audio.setMuted(m); juke.mute(m); b.title = m ? '소리 켜기' : '소리 끄기'; b.setAttribute('aria-label', b.title); };
 $('btnPeople').onclick = () => toast((links ? '' : '연결 중이에요. ') + '지금 있는 사람: ' + [me.name, ...[...people.values()].map(p => p.name)].join(', '));
 $('btnInvite').onclick = async () => { const url = inviteUrl(); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: '광란의 카운트다운', text: '자정에 같이 카운트다운하자', url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); toast('초대 링크를 복사했어요. 친구에게 붙여넣으세요.'); } catch { toast('주소창의 링크를 복사해서 보내주세요.'); } };
 $('btnPreview').onclick = () => { if (!isHost || rehearsal || MIDNIGHT - now() < 90000) return; rehearsal = now() + 12000; toast('12초 뒤 자정이에요. 미리보기 버튼은 나한테만 보여요.'); };
@@ -322,7 +324,7 @@ function frame() {
     if (!party && sec === 60 && me && me.z > 28) toast('1분 남았어요. 광장으로 모이세요!'); if (!party && sec === 10) turnBack = t + 2.5; // 다들 무대를 보게 돌려준다
     if (!party && sec <= 10 && sec > 0 && me) { big(String(sec)); sfx.tick(sec); }
   }
-  world.screen(home ? '조심히 들어가세요' : party ? '새해 복 많이 받으세요' : '2027년까지', party ? '2027' : $('clockNum').textContent, party, home ? 0 : beat); world.update(dt, t, beat, fest); juke.tick(); audio.music(ms, fest || !!me && inClub(me) && (party || sec > 10), juke.active);
+  world.screen(home ? '조심히 들어가세요' : party ? '새해 복 많이 받으세요' : '2027년까지', party ? '2027' : $('clockNum').textContent, party, home ? 0 : beat); world.update(dt, t, beat, fest); juke.tick(); { const club = !!me && inClub(me); juke.duck(club, dt); audio.music(ms, fest || club && (party || sec > 10), juke.active && !club); }
 
   // 불꽃놀이: 집에 갈 때까지 1분은 쉴 틈 없이, 그 뒤엔 띄엄띄엄
   if (fest && t > nextBig) { const fresh = pt >= 0 && pt < 290 && partyT0 > 0; nextBig = t + (fresh ? 1.7 + Math.random() * 1.6 : 7 + Math.random() * 6); bigSide = -bigSide; if (!document.hidden) fw.launch(bigSide * 8, -18, bigSide * (5 + Math.random() * 13), 30 + Math.random() * 6, -26 - Math.random() * 6, BIG[bigN++ % 3], true); }

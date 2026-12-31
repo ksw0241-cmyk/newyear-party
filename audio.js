@@ -54,12 +54,13 @@ export const sfx = {
   thud: on(() => { const t = now(); tone(140, t, .22, .35, 'sine', 40); tone(700, t + .05, .25, .08, 'square', 180); }),
 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
-// 직접 만든 힙합 비트. E단조, 8마디 반복, 한 칸은 16분음표. 두 배 느리게 고개를 끄덕이는 박자라 춤 박자와 맞는다
-const SUB = [28, 28, 29, 28, 28, 31, 29, 27];                              // 마디별 808 베이스
+// 직접 만든 힙합 비트. 밝은 G장조, 8마디 반복, 한 칸은 16분음표. 광장은 가볍게, 클럽과 자정 파티는 같은 곡을 크게 튼다
+const ROOT = [31, 31, 36, 36, 31, 31, 36, 38];                             // 마디별 으뜸음: G G C C G G C D
 const KICK = ['x..x..x...x..x..', 'x.....x..xx...x.'];                    // 킥 자리
-const HORN = [[52, 0, 0, 52, 0, 0, 55, 0, 0, 0, 53, 0, 52, 0, 47, 0], [52, 0, 0, 52, 0, 0, 58, 0, 57, 0, 55, 0, 53, 0, 0, 0]]; // 깡패 같은 금관
-const BELL = [76, 0, 0, 77, 0, 0, 76, 0, 71, 0, 0, 72, 0, 0, 71, 0];
-const CALM = [72,76,79,83,81,79,76,74, 72,74,76,79,76,74,71,67];
+const BASS = [0, -1, -1, 0, -1, -1, 12, -1, -1, 0, -1, 7, -1, 9, -1, 12];  // 으뜸음에서 몇 음 위인지. -1은 쉼
+const HORN = [[0, -1, -1, 0, -1, -1, 4, -1, 7, -1, -1, 4, -1, 0, -1, -1], [7, -1, 7, -1, -1, 9, -1, 7, -1, -1, 4, -1, 0, -1, -1, -1]]; // 으스대는 금관
+const HA = [79, 0, 79, 0, 83, 0, 0, 81, 0, 79, 0, 76, 0, 0, 74, 0], HB = [76, 0, 79, 0, 0, 79, 0, 0, 83, 0, 81, 0, 79, 0, 0, 0], HC = [79, 0, 79, 0, 84, 0, 0, 83, 0, 79, 0, 76, 0, 0, 79, 0], HD = [81, 0, 79, 0, 0, 76, 0, 0, 79, 0, 0, 0, 0, 0, 0, 0], HE = [81, 0, 81, 0, 86, 0, 0, 83, 0, 81, 0, 78, 0, 81, 0, 0];
+const HOOK = [HA, HB, HC, HD, HA, HB, HC, HE];                             // 흥얼거리는 멜로디
 let drive, shoutBus;
 function bus() {
   drive = ctx.createWaveShaper(); const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 512 - 1) * 3.2) * .8; drive.curve = c; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; drive.connect(lp).connect(master);
@@ -67,24 +68,33 @@ function bus() {
 }
 function sub808(m, at, dur, vol) { const o = ctx.createOscillator(), g = ctx.createGain(), f = hz(m); o.frequency.setValueAtTime(f * 3.4, at); o.frequency.exponentialRampToValueAtTime(f, at + .07); g.gain.setValueAtTime(vol, at); g.gain.setValueAtTime(vol, at + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, at + dur); o.connect(g).connect(drive); o.start(at); o.stop(at + dur + .02); }
 function horn(m, at, dur, vol) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(400, at); f.frequency.linearRampToValueAtTime(2600, at + .04); f.frequency.exponentialRampToValueAtTime(500, at + dur); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + dur); f.connect(g).connect(master); for (const [k, d] of [[0, -7], [0, 8], [-12, 0], [7, 4]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m + k); o.detune.value = d; o.connect(f); o.start(at); o.stop(at + dur + .02); } }
-function shout(at, vol, up) { for (const f of [118, 149, 187]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (up ? 1.25 : 1.1), at); o.frequency.exponentialRampToValueAtTime(f * (up ? 1.5 : .8), at + .2); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .22); o.connect(g).connect(shoutBus); o.start(at); o.stop(at + .25); } } // 떼창 "헤이"
+function shout(at, vol, up) { for (const f of [123.5, 147, 196]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (up ? .84 : 1.1), at); o.frequency.exponentialRampToValueAtTime(f * (up ? 1 : .8), at + (up ? .05 : .2)); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .22); o.connect(g).connect(shoutBus); o.start(at); o.stop(at + .25); } } // 떼창 "헤이"
 export function music(ms, party, off) { // ms: 모두가 공유하는 시각 → 음악도 같은 박자
   if (!ctx || ctx.state !== 'running' || muted || off) { nextStep = 0; return; }
   if (!drive) bus();
   const q = BEAT / 4, cur = Math.floor(ms / q);
   if (nextStep < cur || nextStep > cur + 10) nextStep = cur + 1;
   while (nextStep * q < ms + 160) {
-    const at = ctx.currentTime + Math.max(0, nextStep * q - ms) / 1000, s = nextStep % 16, bar = Math.floor(nextStep / 16) % 8, sec = q / 1000;
+    const s = nextStep % 16, bar = Math.floor(nextStep / 16) % 8, part = Math.floor(nextStep / 128) % 4, sec = q / 1000, root = ROOT[bar];
+    const at = ctx.currentTime + Math.max(0, nextStep * q - ms) / 1000 + (s % 2 ? sec * .2 : 0), v = party ? 1 : .5; // 홀수 칸을 살짝 늦춰 그루브를 준다
+    if (KICK[bar % 2][s] === 'x') tone(150, at, .13, .4 * v, 'sine', 45);
+    if (s === 4 || s === 12) { noise(at, .15, .34 * v, 1700, 'bandpass'); noise(at + .012, .1, .22 * v, 3000, 'highpass'); } // 박수
+    const roll = bar % 2 && s === 14 ? 3 : 1; if (s % 2 === 0) for (let i = 0; i < roll; i++) noise(at + i * sec / roll, .03, .08 * v, 8500, 'highpass'); if (s % 4 === 2) noise(at, .11, .06 * v, 7000, 'highpass');
+    const b = BASS[s], n = HOOK[bar][s];
+    if (s === 3 || s === 6 || s === 14) for (const k of [24, 28, 31]) tone(hz(root + k + (root < 34 ? 12 : 0)), at, .13, .035 * (party ? 1.9 : 1), 'square'); // 엇박 건반
     if (party) {
-      if (KICK[bar % 2][s] === 'x') { tone(150, at, .13, .4, 'sine', 42); sub808(SUB[bar], at, s === 0 ? .5 : .26, .5); }
-      if (s === 8) { noise(at, .2, .4, 1500, 'bandpass'); noise(at + .012, .13, .3, 2600, 'highpass'); tone(210, at, .1, .2, 'triangle', 120); } // 박수
+      if (b >= 0) sub808(root + b, at, s === 0 ? .4 : .2, .42);
+      const h = HORN[bar % 2][s]; if (h >= 0) horn(root + 24 + h, at, s === 0 ? .28 : .18, .085);
+      if (n) { tone(hz(n), at, .3, .13, 'triangle'); tone(hz(n + 12), at, .18, .045); }
+      if (s === 4 || s === 12) shout(at, .2, true); if (bar % 4 === 3 && (s === 10 || s === 14)) shout(at, .26, true);
       if (bar % 4 === 3 && s >= 12) noise(at, .08, .12 + (s - 12) * .06, 1900, 'bandpass');
-      const roll = bar % 2 && (s === 6 || s === 14) ? 3 : 1; if (s % 2 === 0 || roll > 1) for (let i = 0; i < roll; i++) noise(at + i * sec / roll, .03, .085, 8500, 'highpass'); if (s === 10) noise(at, .16, .07, 7000, 'highpass');
-      const h = HORN[bar % 4 === 3 ? 1 : 0][s]; if (h) horn(h, at, s === 0 ? .3 : .2, .1);
-      if (bar >= 4 && BELL[s]) tone(hz(BELL[s]), at, .4, .05, 'triangle'), tone(hz(BELL[s] + 12), at, .22, .02);
-      if (s === 4 || s === 12) shout(at, .3, false); if (bar % 4 === 3 && (s === 14 || s === 10)) shout(at, .34, true);
       if (bar === 0 && s === 0) noise(at, 1.3, .16, 5000, 'highpass');
-    } else if (nextStep % 8 === 0) { const n = CALM[(nextStep / 8) % 16]; tone(hz(n), at, 1.4, .035, 'triangle'); if (nextStep % 32 === 0) tone(hz(n - 24), at, 2.6, .05, 'sine'); }
+    } else {
+      if (b >= 0) { tone(hz(root + b), at, .2, .17, 'triangle'); tone(hz(root + b + 12), at, .12, .05, 'square'); }
+      if (n && part !== 3 && (part !== 1 || bar % 4 < 2)) { tone(hz(n), at, .26, .085, 'triangle'); tone(hz(n + 24), at, .07, .02); }
+      if (part === 1 && bar % 4 === 2 && (s === 0 || s === 3 || s === 6)) tone(hz([91, 88, 86][s / 3]), at, .2, .045, 'sine', null, .012); // 휘파람 대답
+      if (part === 2 && s % 4 === 1) noise(at, .04, .05, 5200, 'bandpass');
+    }
     nextStep++;
   }
 }
