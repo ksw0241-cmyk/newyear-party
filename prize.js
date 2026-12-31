@@ -24,7 +24,7 @@ export function buildPrize(scene, collide) {
   const sign = board('붉은 양 (300냥)', 4.7, 1.02, '#fff3d6', '#c3121f', 88); sign.position.set(0, 9.55, -1.9); g.add(sign);
   const sheep = new Animal('redsheep', { scarf: 46, seed: .37 }); sheep.root.scale.setScalar(2.3); sheep.root.position.y = 1.38; g.add(sheep.root); sheep.root.updateWorldMatrix(true, true);
   return { x: X, z: Z, hop: 0, update(dt, t, beat, me, cam, mode, crazy) {
-    const dx = cam.x - me.x, dz = cam.z - me.z, u = Math.max(0, Math.min(1, ((X - me.x) * dx + (Z - me.z) * dz) / (dx * dx + dz * dz || 1))), block = Math.hypot(me.x + dx * u - X, me.z + dz * u - Z) < 4.9; // 카메라와 나 사이를 가리면 잠깐 비켜준다
+    const dx = cam.x - me.x, dz = cam.z - me.z, u = Math.max(0, Math.min(1, ((X - me.x) * dx + (Z - me.z) * dz) / (dx * dx + dz * dz || 1))), block = u > .22 && Math.hypot(me.x + dx * u - X, me.z + dz * u - Z) < 4.6; // 카메라와 나 사이를 가리면 잠깐 비켜준다. 앞에 붙어 서 있을 때는 그대로 둔다
     g.visible = !block && me.z > 34; if (!g.visible) return; this.hop = Math.max(0, this.hop - dt);
     const on = Math.floor(t * 3) % 2; lamp.forEach((m, i) => m.material.color.setStyle('#ffe9a8').multiplyScalar(i === on ? 2.2 : .55)); sun.rotation.z = t * .12; beams.forEach((m, i) => { m.rotation.x = Math.sin(t * .9 + i * 2) * .12; });
     sheep.root.rotation.y = Math.sin(t * .7) * .4; sheep.update(dt, t, beat, { mode: this.hop > 0 ? 'jump' : mode, since: .3, raise: this.hop > 0 ? 1 : 0, crazy });

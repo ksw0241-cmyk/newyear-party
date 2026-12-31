@@ -8,7 +8,7 @@ import * as audio from './audio.js?v=17';
 import { Arcade, GAMES, ITEMS, COIN, BOARD, GLYPHS } from './games.js?v=17';
 import { connect } from './net.js';
 import { SEER, HELLO, AFTER, tell, buildSeer } from './fortune.js?v=13';
-import { PRIZE, buildPrize } from './prize.js?v=13';
+import { PRIZE, buildPrize } from './prize.js?v=18';
 import { dress, HATS, EYES, HUES } from './acc.js?v=16';
 import { Jukebox, videoId } from './youtube.js?v=10';
 
