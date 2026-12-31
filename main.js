@@ -3,11 +3,11 @@ import { champagne } from './props.js';
 import { FOODS, FOOD_IDS, foodGeo, confine } from './food.js';
 import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js';
 import { Post, capture } from './post.js';
-import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=7';
+import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=8';
 import * as audio from './audio.js?v=7';
 import { Arcade, GAMES, ITEMS, BOARD, GLYPHS } from './games.js?v=7';
 import { connect } from './net.js';
-import { Jukebox, videoId } from './youtube.js?v=5';
+import { Jukebox, videoId } from './youtube.js?v=8';
 
 const $ = id => document.getElementById(id), sfx = audio.sfx, PI = Math.PI;
 const MIDNIGHT = Date.parse('2027-01-01T00:00:00+09:00');
@@ -241,10 +241,10 @@ function runGames(dt, t, ms) {
 
 // ── 무대 음악: 영상과 시작 시각만 나눠 갖고 각자 유튜브에서 재생한다
 const juke = new Jukebox({ now, onVideo: on => { world.video(on); }, onDock: on => { $('dock').hidden = !on; }, onError: s => toast(s) });
-function setMusic(m) { if (!m || typeof m !== 'object' || !Number.isFinite(m.t) || m.t > now() + 60000 || (m.v !== '' && !/^[\w-]{11}$/.test(m.v))) return false; return juke.set({ v: m.v, t: m.t, n: str(m.n, 10) }); }
+function setMusic(m) { if (!m || typeof m !== 'object' || !Number.isFinite(m.t) || m.t > now() + 60000 || (m.v !== '' && !/^[\w-]{11}$/.test(m.v)) || now() >= MIDNIGHT && m.t < MIDNIGHT) return false; return juke.set({ v: m.v, t: m.t, n: str(m.n, 10) }); }
 const newMusic = v => ({ v, t: Math.max(now(), (juke.st?.t || 0) + 1), n: me?.name || '' });
-function heardMusic(m) { if (setMusic(m) && (m.v || performance.now() - joinedAt > 8000)) log('', `${juke.st.n || '친구'} 님이 ${m.v ? '음악을 틀었어요' : '음악을 껐어요'}`, true); }
-function openMusic() { $('yerr').textContent = ''; $('yOff').hidden = $('yDock').hidden = !juke.active; $('music').showModal(); }
+function heardMusic(m) { if (setMusic(m) && m.t !== MIDNIGHT && (m.v || performance.now() - joinedAt > 8000)) log('', `${juke.st.n || '친구'} 님이 ${m.v ? '음악을 틀었어요' : '음악을 껐어요'}`, true); }
+function openMusic() { if (now() >= target() && now() < target() + HOME_AT() * 1000) { toast('지금은 파티 음악 시간이에요. 끝나면 신청할 수 있어요'); return; } $('yerr').textContent = ''; $('yOff').hidden = $('yDock').hidden = !juke.active; $('music').showModal(); }
 $('yClose').onclick = () => $('music').close(); $('btnUndock').onclick = () => juke.dock(false);
 $('yDock').onclick = () => { $('music').close(); juke.dock(true); };
 $('yOff').onclick = () => { const m = newMusic(''); setMusic(m); send('m', { m }); log('', '음악을 껐어요', true); $('music').close(); };
@@ -344,11 +344,14 @@ function goHome(n, dt, ht, t, beat) {
 function finish() { rehearsal = 0; if (me?.fly >= 0) me.fly = 5.4; big(''); toast('미리보기 끝. 진짜는 자정에 만나요.'); }
 
 // ── 매 프레임
+const maxRatio = ratio, minRatio = Math.min(ratio, .85); let quick = 0, ups = 0;
 let prev = performance.now(), slow = 0; const cam = new T.Vector3(0, 5, 18), look = new T.Vector3(0, 4, -8), f2 = n => String(n).padStart(2, '0');
 function frame() {
   requestAnimationFrame(frame);
   const p0 = performance.now(), raw = (p0 - prev) / 1000, dt = Math.min(.05, raw), t = p0 / 1000; prev = p0;
-  if (raw > .034 && raw < .3) { if (++slow > 90 && ratio > 1) { ratio = Math.max(1, ratio - .35); slow = 0; resize(); } else if (slow > 90 && post.on) { post.on = false; slow = 0; } } else slow = Math.max(0, slow - 1); // 느린 폰은 해상도를 낮춘다
+  if (document.hasFocus() && raw < .3) { // 느리면 해상도만 낮추고, 다시 빨라지면 되돌린다. 빛 번짐은 끄지 않는다(불꽃이 밋밋해진다)
+    if (raw > .034) { quick = 0; if (++slow > 90 && ratio > minRatio) { ratio = Math.max(minRatio, ratio - .35); slow = 0; resize(); } } else { slow = Math.max(0, slow - 1); quick += raw; if (quick > 8 && ratio < maxRatio && ups < 3) { ups++; quick = 0; ratio = Math.min(maxRatio, ratio + .35); resize(); } }
+  }
   const ms = now(), left = target() - ms, party = left <= 0, beat = ms / audio.BEAT, sec = Math.ceil(left / 1000);
   if (party && !wasParty) begin(t); if (!party && wasParty) { big(''); cues = []; backHome(); } wasParty = party; const pt = party ? t - partyT0 : 0;
   const ht = party ? (ms - target()) / 1000 - HOME_AT() : -1, home = ht > 0, fest = party && !home;
@@ -362,7 +365,7 @@ function frame() {
     if (!party && sec === 60 && me && me.z > 28) toast('1분 남았어요. 광장으로 모이세요!'); if (!party && sec === 10) turnBack = t + 2.5; // 다들 무대를 보게 돌려준다
     if (!party && sec <= 10 && sec > 0 && me) { big(String(sec)); sfx.tick(sec); }
   }
-  world.screen(home ? '조심히 들어가세요' : party ? '새해 복 많이 받으세요' : '2027년까지', party ? '2027' : $('clockNum').textContent, party, home ? 0 : beat); world.update(dt, t, beat, fest); juke.tick(); { const club = !!me && inClub(me); juke.duck(club, dt); audio.music(ms, fest || club && (party || sec > 10), juke.active && !club); }
+  world.screen(home ? '조심히 들어가세요' : party ? '새해 복 많이 받으세요' : '2027년까지', party ? '2027' : $('clockNum').textContent, party, home ? 0 : beat); world.update(dt, t, beat, fest); if (ms >= MIDNIGHT && !(juke.st?.t >= MIDNIGHT)) juke.set({ v: '', t: MIDNIGHT, n: '' }); /* 자정이 되면 틀어둔 영상은 끝난다 */ juke.rest(fest); juke.tick(); { const club = !!me && inClub(me); juke.duck(club || fest, dt); audio.music(ms, fest || club && (party || sec > 10), juke.active && !club && !fest); }
 
   // 불꽃놀이: 집에 갈 때까지 1분은 쉴 틈 없이, 그 뒤엔 띄엄띄엄
   if (fest && t > nextBig) { const fresh = pt >= 0 && pt < 290 && partyT0 > 0; nextBig = t + (fresh ? 1.7 + Math.random() * 1.6 : 7 + Math.random() * 6); bigSide = -bigSide; if (!document.hidden) fw.launch(bigSide * 8, -18, bigSide * (5 + Math.random() * 13), 30 + Math.random() * 6, -26 - Math.random() * 6, BIG[bigN++ % 3], true); }

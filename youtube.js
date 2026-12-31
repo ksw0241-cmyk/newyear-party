@@ -35,11 +35,12 @@ export class Jukebox {
     if (Math.abs(diff) < 4) { this.off = 0; return; }
     if (++this.off < 2 || t - this.sought < 30000) return; this.off = 0; this.sought = t; this.check = true; this.player.seekTo((this.want() + this.lead) % d, true);
   }
-  tick() { const t = performance.now(); if (!this.active || !this.ready || t - this.last < 5000) return; this.last = t;
+  tick() { const t = performance.now(); if (!this.active || !this.ready || this.resting || t - this.last < 5000) return; this.last = t;
     if (this.state === 1) this.sync(); else if (this.startedAt && t - this.startedAt > 5000 && !this.played && !this.docked && !this.auto) { this.auto = true; this.dock(true); } } // 자동 재생이 막힌 폰: 눌러서 시작하도록 앞으로 꺼낸다
   mute(m) { this.muted = m; this.sent = null; this.volume(); }
   volume() { if (!this.ready) return; const v = this.muted ? 0 : Math.round(this.vol * 15) * 5; if (v === this.sent) return; const was = this.sent; this.sent = v; if (!v) this.player.mute(); else { if (!was) this.player.unMute(); this.player.setVolume(v); } }
   duck(on, dt) { const to = on ? 0 : 1; if (this.vol === to) return; this.vol = on ? Math.max(0, this.vol - dt * 2) : Math.min(1, this.vol + dt * 2); this.volume(); } // 클럽 안에서는 유튜브 소리만 줄인다. 영상은 계속 돈다
+  rest(on) { on = on && this.active; if (on === !!this.resting) return; this.resting = on; if (!this.ready) return; if (on) { this.dock(false); this.player.pauseVideo?.(); } else if (this.active) this.player.playVideo?.(); this.el.classList.toggle('on', !on && this.active); this.onVideo(!on && this.active); } // 자정 파티 동안 쉰다
   dock(on) { on = on && this.active; this.docked = on; this.el.classList.toggle('dock', on); if (!on) this.auto = false; this.onDock(on); }
   park() { this.put(`scale(${Math.min(1, innerWidth / W)})`); }
   put(s) { if (s !== this.tf) this.el.style.transform = this.tf = s; }

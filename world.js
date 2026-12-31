@@ -229,6 +229,7 @@ export function buildWorld(scene) {
       sx.fillStyle = party ? (f ? '#ffd447' : '#e8322f') : '#ffd447'; let s = 250; do { sx.font = `${s}px "Black Han Sans","IBM Plex Sans KR",sans-serif`; s -= 10; } while (sx.measureText(main).width > 960); sx.fillText(main, 512, 295); stx.needsUpdate = true;
     },
     update(dt, t, beat, party) {
+      key.intensity += ((party ? 1.2 : 1.9) - key.intensity) * Math.min(1, dt * 1.2); // 불꽃놀이 때는 광장을 조금 어둡게
       const b = Math.floor(party ? beat : t * 1.2); if (b !== bl) { bl = b; for (let i = 0; i < bulbs.length; i++) bm.setColorAt(i, col.copy(BC[(i + b) % 4]).multiplyScalar(!party || (i + b) % 2 ? 2.2 : .5)); bm.instanceColor.needsUpdate = true; }
       for (let i = 0; i < N; i++) { sp[i * 3 + 1] -= dt * (.7 + (i % 7) * .1); sp[i * 3] += Math.sin(t + i) * dt * .3; if (sp[i * 3 + 1] < 0) sp[i * 3 + 1] = 18; } ng.attributes.position.needsUpdate = true;
       const spd = party ? 1.55 : .5, bt = Math.floor(beat);
