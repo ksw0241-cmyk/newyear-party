@@ -83,12 +83,22 @@ function tongueGeo(L, W) {
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-// 팔과 손: 가는 팔목에 통통한 손바닥, 엄지와 손가락 셋. 펭귄은 납작한 날개
+// 팔과 손은 동물마다 다르다. 손바닥은 뒤(-z)를 봐서, 팔을 들면 앞에서 젤리가 보인다
+const PI2 = Math.PI, PINK = '#ff8fa8', PAWS = {
+  cat: { w: .125, n: 4, r: .042, bean: PINK }, tiger: { w: .145, n: 4, r: .05, bean: '#5a3426' }, bear: { w: .155, n: 4, r: .046, bean: '#4a2c20', claw: '#fff0d8' },
+  rabbit: { w: .105, n: 3, r: .04, long: 1, bean: PINK }, otter: { w: .12, n: 4, r: .038, bean: '#4a3026', web: 1 }, capy: { w: .115, n: 4, r: .034, claw: '#5a3a26' },
+};
 function armParts(limb, paw, kind) {
-  if (kind === 'penguin') return [[sph, limb, [0, -.22, 0], [.075, .28, .15]], [sph, limb, [0, -.42, -.02], [.05, .13, .095]]];
-  const frog = kind === 'frog', out = [[sph, limb, [0, -.13, 0], [.118, .17, .118]], [sph, limb, [0, -.26, .005], [.09, .15, .09]], [sph, paw, [0, -.4, .01], [.088, .098, .118]]];
-  for (const q of [-1, 0, 1]) { const z = .01 + q * .075, y = -.49 - (q ? 0 : .02); out.push([sph, paw, [0, y, z], [.05, .078, .044], [-q * .22, 0, 0]]); if (frog) out.push([sph, paw, [0, y - .062, z + q * .014], .056]); }
-  out.push([sph, paw, [0, -.375, .135], [.045, .045, .078], [.55, 0, 0]]); return out;
+  if (kind === 'penguin') return [[sph, limb, [0, -.22, 0], [.075, .28, .15]], [sph, limb, [0, -.42, -.02], [.05, .13, .095]]]; // 날개
+  const out = [[sph, limb, [0, -.13, 0], [.118, .17, .118]], [sph, limb, [0, -.27, .005], [.098, .16, .098]]];
+  if (kind === 'horse') return [...out, [sph, '#f3dcc0', [0, -.35, 0], [.118, .05, .118]], [new T.CylinderGeometry(.098, .135, .14, 18), paw, [0, -.43, 0], 1], [sph, paw, [0, -.5, 0], [.135, .025, .135]]]; // 통굽
+  if (kind === 'sheep' || kind === 'redsheep' || kind === 'pig') { const c = kind === 'pig' ? '#c65a72' : paw; for (const q of [-1, 1]) out.push([sph, c, [q * .052, -.42, .012], [.062, .105, .1], [.12, 0, q * .1]]); return [...out, [sph, c, [0, -.36, 0], [.1, .05, .095]]]; } // 두 갈래 굽
+  if (kind === 'frog') { out.push([sph, paw, [0, -.38, 0], [.09, .08, .06]]); for (const q of [-1, 0, 1]) out.push([sph, paw, [q * .085, -.46, .01], [.027, .09, .027], [0, 0, q * .5]], [sph, '#ffd84a', [q * .128, -.54 - (q ? 0 : .02), .015], [.056, .05, .05]]); return out; } // 동글동글한 빨판
+  const { w, n, r, bean, claw, long, web } = PAWS[kind], z = .088, tip = long ? -.5 : -.46; out.push([sph, paw, [0, -.395, 0], [w, long ? .13 : .105, z]]); if (web) out.push([sph, paw, [0, -.45, 0], [w * 1.12, .065, .034]]);
+  for (let i = 0; i < n; i++) { const q = (i - (n - 1) / 2) / ((n - 1) / 2), x = q * (w - r * .55), y = tip + q * q * .035; out.push([sph, paw, [x, y, .006], [r, r * (long ? 1.35 : 1.1), r * 1.25]]);
+    if (bean) out.push([sph, bean, [x, y - .004, -r * 1.02], [r * .62, r * .72, r * .4]]); if (claw) out.push([cone, claw, [x, y - r * 1.25, .018], [r * .32, r * 1.1, r * .32], [PI2, 0, 0]]); }
+  if (bean) out.push([sph, bean, [0, -.385, -z * .84], [w * .46, .042, .026]], [sph, bean, [-w * .24, -.362, -z * .84], [w * .26, .032, .024]], [sph, bean, [w * .24, -.362, -z * .84], [w * .26, .032, .024]]);
+  return out;
 }
 
 const cache = {};

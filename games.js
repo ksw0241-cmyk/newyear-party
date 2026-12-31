@@ -1,6 +1,6 @@
 // 오락: 클럽의 디디알·다트, 먹자골목의 펀치 기계·돌림판 경매. 점수를 내면 엽전을 벌고, 엽전으로 경매에 입찰한다
 import * as T from './vendor/three.module.min.js';
-import { bake, G, plainMat } from './animals.js?v=10';
+import { bake, G, plainMat } from './animals.js?v=11';
 const { sph, cyl, box, cone } = G, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INK = '#2b1226', RED = '#d9261c', SUN = '#ffd21f', TEAL = '#0c7d74', CREAM = '#fff3d6';
 export const GLYPHS = '디알다트펀치돌림판경매금붕어빵허리칼퇴로또소화기면제권부적해장때려';
@@ -12,7 +12,7 @@ export const GAMES = [
   { id: 'dart', name: '다트', use: '다트 던지기', x: 35.7, z: -.9, r: 1.9, turn: 0, at: [35.7, -3.2], stand: [36.3, -.35, PI], cam: [34.1, 2.8, 2.7], look: [35.7, 1.6, -2.6], tag: 3.7 },
   { id: 'punch', name: '펀치 기계', use: '펀치 치기', x: -5.9, z: 29.7, r: 2.6, turn: 1, at: [-7.4, 28.9], stand: [-6.05, 29.75, -2.14], cam: [-4.2, 2.7, 35], look: [-7, 1.75, 28.9], tag: 4.1 },
   { id: 'wheel', name: '돌림판 경매', use: '돌림판 돌리기', x: 5.8, z: 29.8, r: 2.8, turn: -1, at: [7.4, 28.9], tag: 4.8 },
-].map(g => { const [dx, dz] = { ddr: [9, 6.8], dart: [13, 6.8] }[g.id] || [0, 20], mv = (p, k) => p && p.map((v, i) => i === 0 ? v + dx : i === k ? v + dz : v); return { ...g, x: g.x + dx, z: g.z + dz, at: mv(g.at, 1), stand: mv(g.stand, 1), cam: mv(g.cam, 2), look: mv(g.look, 2) }; }); // 넓어진 클럽과 뒤로 밀린 골목 자리로
+].map(g => { const [dx, dz] = { ddr: [9, 6.8], dart: [13, 6.8], punch: [-2.9, 34.1], wheel: [3.3, 34.1] }[g.id], mv = (p, k) => p && p.map((v, i) => i === 0 ? v + dx : i === k ? v + dz : v); return { ...g, x: g.x + dx, z: g.z + dz, at: mv(g.at, 1), stand: mv(g.stand, 1), cam: mv(g.cam, 2), look: mv(g.look, 2) }; }); // 넓어진 클럽과 뒤로 밀린 골목 자리로
 export const BOARD = ['ddr', 'dart', 'punch'];
 const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 const font = s => `${s}px "Black Han Sans","Do Hyeon",sans-serif`;

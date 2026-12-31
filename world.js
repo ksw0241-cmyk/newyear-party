@@ -1,9 +1,9 @@
 import { Streaks } from './streaks.js';
 import * as T from './vendor/three.module.min.js';
-import { buildAlley, PLAZA, SH } from './food.js?v=10';
+import { buildAlley, PLAZA, SH } from './food.js?v=11';
 import { wet, probe, streetLit, festoon, mirrorBall } from './post.js';
-import { champagne, rocket, clock, lantern } from './props.js?v=10';
-import { bake, G, bakedMat, normalMap } from './animals.js?v=10';
+import { champagne, rocket, clock, lantern } from './props.js?v=11';
+import { bake, G, bakedMat, normalMap } from './animals.js?v=11';
 const { sph, cone, cyl, box, low } = G, PI = Math.PI;
 export const CLUB = { x: 44.5, z: PLAZA.z, r: 9, h: .26 }; // 광장 오른쪽 클럽 자리
 export const STALLS = [
@@ -134,8 +134,8 @@ export function buildWorld(scene) {
   for (let i = 0; i < 11; i++) if (i !== 5) tower(-50 + i * 10, -56 - rnd() * 6, 3, 9 + Math.floor(rnd() * 5), 3, 0, 1); // 무대 뒤
   for (let i = 0; i < 18; i++) tower(-110 + i * 13, -90 - rnd() * 22, 4, 12 + Math.floor(rnd() * 9), 3); // 먼 능선
   for (let i = 0; i < 12; i++) if (Math.abs(-66 + i * 12) > 26) tower(-66 + i * 12, 53 + SH + rnd() * 10, 3, 7 + Math.floor(rnd() * 7), 3, 0, -1); // 뒤쪽
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) tower(s * 21.4, 42 + SH + i * 9.6, 3, 4 + Math.floor(rnd() * 4), 3, -s, 0); // 먹자골목 양옆
-  for (let i = 0; i < 5; i++) tower(-24 + i * 12, 98 + SH, 3, 7 + Math.floor(rnd() * 5), 3, 0, -1); // 골목 끝
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) tower(s * 21.4, 42 + SH + i * 9.6, 3, 4 + Math.floor(rnd() * 4), 3, -s, 0); // 먹자골목 양옆
+  for (let i = 0; i < 5; i++) tower(-24 + i * 12, 111 + SH, 3, 7 + Math.floor(rnd() * 5), 3, 0, -1); // 골목 끝
   { let y = 0; for (let i = 0; i < 6; i++) { const w = (6 - Math.floor(i * .8)) * CW; block(4, 31, y, -88, w, CH * 5, w); y += CH * 5; D(box, '#ffeedb', [31, y, -88], [w + 1, .8, w + 1]); } D(cone, '#e9b04a', [31, y + 7, -88], [3, 14, 3]); D(low, '#ff5a48', [31, y + 14.6, -88], .8); roofs.push([31, y + 9, -88]); } // 초고층 타워
   for (const o of styles) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(o.u, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); g.setIndex(o.i); const q = new T.Mesh(g, streetLit(new T.MeshPhongMaterial({ normalMap: o.nm, specular: '#5a4048', shininess: 16, map: o.tx, emissiveMap: o.ex, emissive: '#ffdcae', emissiveIntensity: 1.5 }))); q.castShadow = q.receiveShadow = true; scene.add(q); }
   // 가로수

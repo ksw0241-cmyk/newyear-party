@@ -27,7 +27,8 @@ function noise(at, dur, vol, freq, type = 'lowpass', to = null) {
 const now = () => ctx.currentTime + .005, on = f => (...a) => { if (ctx && ctx.state === 'running' && !muted) f(...a); };
 export const sfx = {
   tick: on(n => tone(n <= 3 ? 880 : 587, now(), .22, .3, 'square')),
-  bell: on(() => { const t = now(); for (const [r, v] of [[1, .5], [1.51, .22], [2.02, .2], [2.74, .12], [3.9, .06]]) tone(110 * r, t, 5.5, v); noise(t, .1, .3, 900); }),
+  // 제야의 종: 나무로 치는 둔한 소리 뒤에, 살짝 어긋난 두 음이 웅웅 맥놀이하며 길게 남는다
+  bell: on((v = 1) => { const t = now(), long = v > .8 ? 9 : 5; for (const [f, a, d] of [[82, .34, 1], [164, .34, .85], [247, .2, .6], [331, .15, .5], [437, .1, .35], [586, .07, .25], [742, .045, .16]]) { tone(f, t, long * d, a * v); tone(f * 1.0045 + .35, t, long * d, a * v * .75); } noise(t, .16, .5 * v, 420); noise(t, .05, .16 * v, 1800, 'bandpass'); }),
   // 삐융: 떨면서 치솟았다가 뚝 떨어지는 휘파람 소리. 가끔 두 번 연달아
   whistle: on((v = 1, pan = 0) => {
     const t0 = now(); if (t0 - lastWhistle < (v >= 1 ? .05 : .16)) return; lastWhistle = t0;

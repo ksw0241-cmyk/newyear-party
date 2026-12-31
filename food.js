@@ -1,7 +1,7 @@
 // 먹자골목: 알전구 달린 포장마차 여섯 곳과 점원 동물
 import * as T from './vendor/three.module.min.js';
 import { wet, probe, festoon } from './post.js';
-import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=10';
+import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=11';
 const { sph, low, cone, cyl, box } = G, PI = Math.PI;
 export const PLAZA = { z: 13, r: 35 }, SH = 20; // 광장 중심과 반지름, 먹자골목을 뒤로 민 거리
 export const FOODS = [
@@ -11,7 +11,7 @@ export const FOODS = [
   { id: 'bung', name: '붕어빵', use: '붕어빵 먹기', s: 1, z: 56, clerk: 'cat', c: '#e9a32a', hi: ['어서옵쇼! 팥이냥 슈크림이냥', '어서옵쇼! 생선은 제가 먹었어요'], give: ['머리부터 드세요', '꼬리까지 팥 찼어요'], yum: ['바삭', '머리부터 먹는 편', '팥이다'] },
   { id: 'tteok', name: '떡볶이', use: '떡볶이 먹기', s: -1, z: 69, clerk: 'pig', c: '#f0567a', hi: ['어서옵쇼! 순대는 없어요', '어서옵쇼! 맵찔이 환영'], give: ['많이 매워요', '떡 하나 더 드렸어요'], yum: ['쓰읍 하', '맵다 매워', '쿨피스 어딨어'] },
   { id: 'hotteok', name: '호떡', use: '호떡 먹기', s: 1, z: 69, clerk: 'rabbit', c: '#8a5fc0', hi: ['어서옵쇼! 꿀 조심하세요', '어서옵쇼! 떡은 제가 쳤어요'], give: ['입천장 조심하세요', '꿀 흘러요 빨리'], yum: ['꿀 흐른다', '입천장 까졌다', '쫀득'] },
-].map(f => ({ ...f, z: f.z + SH, x: f.s * 9.2, food: 1 }));
+].map(f => ({ ...f, z: f.z + 13 + SH, x: f.s * 9.2, food: 1 }));
 export const FOOD_IDS = FOODS.map(f => f.id);
 
 const tube = (pts, r = .02) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p))), 18, r, 6);
@@ -36,24 +36,34 @@ export function confine(p, R, hw, z1, side = 8.5, x1 = 53) {
   p.x = bx; p.z = bz;
 }
 
-const board = (text, w, h, bg, fg, size) => { const c = document.createElement('canvas'); c.width = 128 * w / h | 0; c.height = 128; if (h > w) { c.width = 128; c.height = 128 * h / w | 0; } const x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = fg; x.lineWidth = 5; x.strokeRect(8, 8, W - 16, H - 16); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+export const board = (text, w, h, bg, fg, size) => { const c = document.createElement('canvas'); c.width = 128 * w / h | 0; c.height = 128; if (h > w) { c.width = 128; c.height = 128 * h / w | 0; } const x = c.getContext('2d'), W = c.width, H = c.height; x.fillStyle = bg; x.fillRect(0, 0, W, H); x.strokeStyle = fg; x.lineWidth = 5; x.strokeRect(8, 8, W - 16, H - 16); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
   if (h > w) { const ch = [...text.replace(/ /g, '')], s = Math.min(92, (H - 30) / ch.length); x.font = `${s}px "Black Han Sans","IBM Plex Sans KR",sans-serif`; ch.forEach((q, i) => x.fillText(q, W / 2, H / 2 + (i - (ch.length - 1) / 2) * s * 1.02 + 4)); } else { x.font = `${size || 84}px "Black Han Sans","IBM Plex Sans KR",sans-serif`; x.fillText(text, W / 2, H / 2 + 6); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, side: T.FrontSide, transparent: true, fog: false })); };
 
 export function buildAlley(root, collide, phone) {
   const scene = new T.Group(); scene.position.z = SH; root.add(scene); // 안쪽 좌표는 예전 그대로 두고 통째로 옮긴다
   const P = [], add = (...p) => P.push(p), bulbs = [], glow = [], tents = [], staff = [];
-  const pr = probe([0, 3, 60 + SH], [-15, -1, 30 + SH], [15, 14, 94 + SH]);
+  const pr = probe([0, 3, 64 + SH], [-15, -1, 30 + SH], [15, 14, 107 + SH]);
   // 바닥: 보도블록
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#8f6a68'; x.fillRect(0, 0, 256, 256); for (let r = 0; r < 8; r++) for (let q = 0; q < 5; q++) { x.fillStyle = ['#b98c80', '#c49a8a', '#ad8078', '#bd9286'][(r * 3 + q * 5) % 4]; x.fillRect(q * 64 - (r % 2) * 32 + 2, r * 32 + 2, 60, 28); }
-  const ft = new T.CanvasTexture(c); ft.colorSpace = T.SRGBColorSpace; ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(8, 16); ft.anisotropy = 8;
-  const floor = new T.Mesh(new T.PlaneGeometry(33, 66).rotateX(-PI / 2), wet(new T.MeshLambertMaterial({ map: ft }), pr, 1.1)); floor.position.set(0, -.005, 60); floor.receiveShadow = true; scene.add(floor);
+  const ft = new T.CanvasTexture(c); ft.colorSpace = T.SRGBColorSpace; ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(8, 19.15); ft.anisotropy = 8;
+  const floor = new T.Mesh(new T.PlaneGeometry(33, 79).rotateX(-PI / 2), wet(new T.MeshLambertMaterial({ map: ft }), pr, 1.1)); floor.position.set(0, -.005, 66.5); floor.receiveShadow = true; scene.add(floor);
   // 입구: 전구 줄만 세 겹으로 늘어뜨린다
   for (const s of [-1, 1]) add(cyl, '#8a5a55', [s * 8.4, 3.4, 33.5], [.11, 6.8, .11]);
   for (let k = 0; k < 3; k++) for (let i = 0; i <= 20; i++) { const u = i / 20; bulbs.push([-8.4 + u * 16.8, 6.7 - k * .12 - Math.sin(u * PI) * (.7 + k * .75), 33.5]); }
   // 머리 위를 지그재그로 가로지르는 전구 줄
-  for (let j = 0; j < 9; j++) { const z0 = 36 + j * 5, a = j % 2 ? 1 : -1; for (let i = 0; i <= 14; i++) { const u = i / 14; bulbs.push([a * (7 - u * 14), 5.6 - Math.sin(u * PI) * .9, z0 + u * 5]); } }
+  for (let j = 0; j < 12; j++) { const z0 = 36 + j * 5, a = j % 2 ? 1 : -1; for (let i = 0; i <= 14; i++) { const u = i / 14; bulbs.push([a * (7 - u * 14), 5.6 - Math.sin(u * PI) * .9, z0 + u * 5]); } }
 
+  // 게임 가게: 음식 가게와 같은 줄무늬 천막에 키만 높다. 기계는 games.js가 안에 놓는다
+  for (const f of [{ s: -1, name: '펀치', c: '#e2402f' }, { s: 1, name: '돌림판', c: '#0c7d74' }]) {
+    const s = f.s, z = 43, X = v => s * v, roof = [], tent = { f: { s, z: z + SH }, mats: [], a: 1 };
+    for (const dz of [-4.4, 4.4]) for (const px of [7.1, 14.3]) add(cyl, '#c9b7a6', [X(px), 2.4, z + dz], [.07, 4.8, .07]);
+    for (let i = 0; i < 9; i++) { const zz = z - 4.4 + (i + .5) * .978, col = i % 2 ? '#fff1da' : f.c; for (const k of [-1, 1]) roof.push([box, col, [X(10.7) + k * 1.95, 5.25, zz], [4.1, .07, .98], [0, 0, -k * .26]]); roof.push([box, col, [X(6.76), 4.6, zz], [.06, .4, .98]], [cyl, col, [X(6.76), 4.4, zz], [.49, .06, .26], [0, 0, 1.57]]); add(box, i % 2 ? '#ffe6c4' : f.c, [X(14.4), 2.35, zz], [.08, 4.6, .98]); }
+    const rm = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ff9040', emissiveIntensity: .3, transparent: true, side: T.DoubleSide }); scene.add(new T.Mesh(bake(roof), rm)); tent.mats.push(rm);
+    const front = board(f.name, 4.6, 1.05, f.c, '#fffdf0', 82); front.position.set(X(6.66), 5.55, z); front.rotation.y = -s * PI / 2; scene.add(front); tent.mats.push(front.material);
+    for (let i = 0; i < 15; i++) bulbs.push([X(6.72), 4.92, z - 4.2 + i * .6]); for (let i = 0; i < 12; i++) bulbs.push([X(14.1), 4.5, z - 4 + i * .73]);
+    tents.push(tent);
+  }
   for (const f of FOODS) {
     const s = f.s, z = f.z - SH, X = v => s * v, roof = [], tent = { f, mats: [], a: 1 };
     for (const dz of [-4.4, 4.4]) for (const px of [7.1, 14.3]) add(cyl, '#c9b7a6', [X(px), 1.75, z + dz], [.07, 3.5, .07]);
@@ -77,10 +87,10 @@ export function buildAlley(root, collide, phone) {
     staff.push({ a, f, x: X(13), z: z + .2 + SH, wave: 0, inside: false }); tents.push(tent);
   }
   // 플라스틱 테이블과 단골손님
-  for (const [tx, tz, kind, r] of [[-8.6, 49.5, 'capy', 1.2], [8.6, 49.5, 'horse', -1.3], [-8.6, 62.5, 'frog', 1.4], [8.6, 62.5, 'penguin', -1.2]]) {
+  for (const [tx, tz, kind, r] of [[-8.6, 62.5, 'capy', 1.2], [8.6, 62.5, 'horse', -1.3], [-8.6, 75.5, 'frog', 1.4], [8.6, 75.5, 'penguin', -1.2]]) {
     add(cyl, '#e2402f', [tx, .82, tz], [.8, .08, .8]); add(cyl, '#d23a2a', [tx, .42, tz], [.12, .8, .12]); add(cyl, '#d23a2a', [tx, .04, tz], [.5, .08, .5]); collide.push([tx, tz + SH, .85]);
     for (const k of [-1, 1]) { add(cyl, '#3f78c8', [tx + k * .2, .27, tz + k * 1.3], [.34, .54, .34]); add(cyl, '#5a90dc', [tx + k * .2, .55, tz + k * 1.3], [.38, .06, .38]); }
-    for (const [dx, dz, id] of [[.2, .2, 'soju'], [-.25, .3, 'soju'], [.1, -.35, tz < 55 ? 'odeng' : 'tteok']]) { const m = new T.Mesh(foodGeo(id), plainMat); m.position.set(tx + dx, .86, tz + dz); m.scale.setScalar(1.15); if (id === 'odeng') { m.rotation.z = 1.4; m.position.y = .95; } scene.add(m); }
+    for (const [dx, dz, id] of [[.2, .2, 'soju'], [-.25, .3, 'soju'], [.1, -.35, tz < 70 ? 'odeng' : 'tteok']]) { const m = new T.Mesh(foodGeo(id), plainMat); m.position.set(tx + dx, .86, tz + dz); m.scale.setScalar(1.15); if (id === 'odeng') { m.rotation.z = 1.4; m.position.y = .95; } scene.add(m); }
     const a = new Animal(kind, { seed: (tz * .17 + tx) % 1 + 1 }), gx = tx + Math.sign(tx) * 1.45; a.root.position.set(gx, 0, tz); a.root.rotation.y = r; a.shades.visible = false; scene.add(a.root); collide.push([gx, tz + SH, .6]); staff.push({ a, x: gx, z: tz + SH, guest: 1 });
   }
   // 음식에서 오르는 김: 옅은 구름 그림
@@ -89,7 +99,7 @@ export function buildAlley(root, collide, phone) {
   staff.filter(q => q.a.tongue).forEach((q, i) => { q.a.out = i % 2 === 0; }); // 혀는 절반만 내민다
   const mesh = new T.Mesh(bake(P), bakedMat); mesh.receiveShadow = true; scene.add(mesh);
   const bm = new T.InstancedMesh(new T.SphereGeometry(.1, 10, 8), (() => { const q = new T.MeshBasicMaterial({ color: new T.Color('#ffcf80').multiplyScalar(2.4), fog: false }); q.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'transformed *= smoothstep(1.5,6.,-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z);\n#include <project_vertex>'); }; return q; })(), bulbs.length), m4 = new T.Matrix4(); bulbs.forEach((b, i) => { m4.makeTranslation(...b); bm.setMatrixAt(i, m4); }); bm.frustumCulled = false; scene.add(bm);
-  for (const z of phone ? [56] : [45, 68]) { const l = new T.PointLight('#ffd0a0', phone ? 78 : 60, phone ? 48 : 34, 1.35); l.position.set(0, 4.6, z); scene.add(l); }
+  for (const z of phone ? [60] : [48, 77]) { const l = new T.PointLight('#ffd0a0', phone ? 95 : 70, phone ? 58 : 40, 1.35); l.position.set(0, 4.6, z); scene.add(l); }
   festoon(scene, bulbs, '#ffa94e', 1.25);
   return { probe: pr, staff, tents, steam(t) { for (const { q, f, i } of steam) { const u = (t * .32 + i / 4 + f.z * .13) % 1; q.position.set(f.s * (11.7 + Math.sin(t + i * 2) * .12), 1.45 + u * 1.5, f.z - SH + (i - 1.5) * .55 + Math.sin(t * .8 + i) * .15); q.scale.setScalar(.45 + u * .8); q.material.opacity = Math.sin(u * PI) * .2; } }, fade(me, cam, dt) { // 카메라와 나 사이를 가리는 천막은 비치게
     for (const q of tents) { let hit = false; for (let i = 0; i <= 6 && !hit; i++) { const u = i / 6, px = me.x + (cam.x - me.x) * u, pz = me.z + (cam.z - me.z) * u; hit = Math.abs(px - q.f.s * 10.4) < 5.8 && Math.abs(pz - q.f.z) < 6.6; } q.a += ((hit ? .1 : 1) - q.a) * Math.min(1, dt * 9); for (const m of q.mats) { m.opacity = q.a; m.depthWrite = q.a > .9; } } } };
