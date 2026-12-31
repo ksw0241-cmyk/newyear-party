@@ -165,3 +165,5 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 }
 @media(max-height:640px) and (min-width:641px){#game{padding:10px 16px;width:320px}#game h2{font-size:26px}#game #gHit{min-height:48px}#gCv{width:auto;margin:auto;max-height:52vh}}
 @media(max-width:640px){body:has(#auction:not([hidden])) #log{display:none}#game.ddr #gPad{max-width:calc(min(290px,42vh)*.97)}}
+#btnAd{position:absolute;z-index:5;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);background:var(--hot);min-height:48px;padding:0 18px;font:400 20px/1 var(--sign);box-shadow:4px 4px 0 rgba(30,8,28,.55)}
+@media(max-width:640px){#btnAd{top:calc(104px + var(--st));left:auto;right:12px;transform:none}}

@@ -10,7 +10,7 @@ let api; const load = () => api ||= new Promise((ok, no) => { window.onYouTubeIf
 const W = 640, H = 360, v3 = new T.Vector3();
 
 export class Jukebox {
-  constructor(o) { Object.assign(this, o); this.el = document.getElementById('yt'); this.st = null; this.active = false; this.docked = false; this.muted = false; this.last = 0; this.lead = 1.5; this.off = 0; this.sought = -1e9; this.vol = 1; }
+  constructor(o) { Object.assign(this, o); this.el = document.getElementById('yt'); this.st = null; this.active = false; this.docked = false; this.muted = false; this.last = 0; this.lead = 1.5; this.off = 0; this.sought = -1e9; this.vol = 1; this.at = -1; this.moved = 0; }
   set(st) { // 가장 나중에 고른 곡이 이긴다
     if (this.st && st.t <= this.st.t) return false; this.st = st; this.active = !!st.v; this.failed = false; this.play(); return true;
   }
@@ -35,13 +35,21 @@ export class Jukebox {
     if (Math.abs(diff) < 4) { this.off = 0; return; }
     if (++this.off < 2 || t - this.sought < 30000) return; this.off = 0; this.sought = t; this.check = true; this.player.seekTo((this.want() + this.lead) % d, true);
   }
-  tick() { const t = performance.now(); if (!this.active || !this.ready || this.resting || t - this.last < 5000) return; this.last = t;
-    if (this.state === 1) this.sync(); else if (this.startedAt && t - this.startedAt > 5000 && !this.played && !this.docked && !this.auto) { this.auto = true; this.dock(true); } } // 자동 재생이 막힌 폰: 눌러서 시작하도록 앞으로 꺼낸다
+  // 영상 시계가 3초 넘게 안 가면 광고(또는 멈춤)로 보고 건너뛰러 갈 버튼을 띄운다. 시계가 다시 가면 무대로 돌려보낸다
+  watch(t) {
+    const on = this.active && this.ready && !this.resting && this.startedAt; if (!on) { this.stick(false); return; }
+    const c = this.player.getCurrentTime?.() || 0; if (Math.abs(c - this.at) > .05) { this.at = c; this.moved = t; if (this.ad && this.state === 1) { this.ad = false; this.dock(false); } }
+    this.stick(t - Math.max(this.moved, this.startedAt) > 3000 && !this.docked);
+  }
+  stick(on) { if (on !== !!this.stuck) { this.stuck = on; this.onStuck(on); } }
+  showAd() { this.ad = true; this.dock(true); }
+  tick() { const t = performance.now(); if (t - (this.seen || 0) > 400) { this.seen = t; this.watch(t); } if (!this.active || !this.ready || this.resting || t - this.last < 5000) return; this.last = t;
+    if (this.state === 1) { if (t - this.moved < 1500) this.sync(); } else if (this.startedAt && t - this.startedAt > 5000 && !this.played && !this.docked && !this.auto) { this.auto = true; this.dock(true); } } // 자동 재생이 막힌 폰: 눌러서 시작하도록 앞으로 꺼낸다
   mute(m) { this.muted = m; this.sent = null; this.volume(); }
   volume() { if (!this.ready) return; const v = this.muted ? 0 : Math.round(this.vol * 15) * 5; if (v === this.sent) return; const was = this.sent; this.sent = v; if (!v) this.player.mute(); else { if (!was) this.player.unMute(); this.player.setVolume(v); } }
   duck(on, dt) { const to = on ? 0 : 1; if (this.vol === to) return; this.vol = on ? Math.max(0, this.vol - dt * 2) : Math.min(1, this.vol + dt * 2); this.volume(); } // 클럽 안에서는 유튜브 소리만 줄인다. 영상은 계속 돈다
   rest(on) { on = on && this.active; if (on === !!this.resting) return; this.resting = on; if (!this.ready) return; if (on) { this.dock(false); this.player.pauseVideo?.(); } else if (this.active) this.player.playVideo?.(); this.el.classList.toggle('on', !on && this.active); this.onVideo(!on && this.active); } // 자정 파티 동안 쉰다
-  dock(on) { on = on && this.active; this.docked = on; this.el.classList.toggle('dock', on); if (!on) this.auto = false; this.onDock(on); }
+  dock(on) { on = on && this.active; this.docked = on; this.el.classList.toggle('dock', on); if (!on) this.auto = this.ad = false; this.onDock(on); }
   park() { this.put(`scale(${Math.min(1, innerWidth / W)})`); }
   put(s) { if (s !== this.tf) this.el.style.transform = this.tf = s; }
   place(cam, m) { // 모니터 네 모서리에 맞춰 화면을 비튼다
