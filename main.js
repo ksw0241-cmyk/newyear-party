@@ -9,6 +9,7 @@ import { Arcade, GAMES, ITEMS, COIN, BOARD, GLYPHS } from './games.js?v=13';
 import { connect } from './net.js';
 import { SEER, HELLO, AFTER, tell, buildSeer } from './fortune.js?v=13';
 import { PRIZE, buildPrize } from './prize.js?v=13';
+import { dress, HATS, EYES, HUES } from './acc.js?v=16';
 import { Jukebox, videoId } from './youtube.js?v=10';
 
 const $ = id => document.getElementById(id), sfx = audio.sfx, PI = Math.PI;
@@ -111,7 +112,7 @@ const _q1 = new T.Quaternion(), _q2 = new T.Quaternion(), _eu = new T.Euler();
 class Person {
   constructor(id, name, kind, scarf, me) {
     this.id = id; this.name = name; this.kind = kind; this.scarf = scarf; this.me = me;
-    this.a = new Animal(kind, { scarf, seed: scarf / 360 }); scene.add(this.a.root); this.tag = new Tag(name, me ? 'me' : '');
+    this.hat = this.eye = 0; this.a = new Animal(kind, { scarf, seed: scarf / 360 }); scene.add(this.a.root); this.tag = new Tag(name, me ? 'me' : '');
     this.x = this.nx = 0; this.z = this.nz = 11.5; this.r = this.nr = PI; this.moving = false; this.held = ''; this.heldAt = 0; this.sips = 0; this.drunk = 0; this.emote = ''; this.eAt = 0; this.raise = 0; this.seen = performance.now(); this.dancing = false; this.fly = -1; this.y = 0;
     this.items = { spark: new T.Mesh(stickGeo, plainMat), champ: champagne(), ...Object.fromEntries(FOOD_IDS.map(f => [f, new T.Mesh(foodGeo(f), plainMat)])) };
     for (const m of Object.values(this.items)) { m.visible = false; this.a.hand.add(m); } this.items.spark.rotation.x = 2.2; this.items.champ.scale.setScalar(1.15);
@@ -140,9 +141,10 @@ class Person {
     this.tag.place(this.x, this.y + this.a.p.y + (this.kind === 'rabbit' ? 3.1 : 2.55), this.z);
   }
   become(kind) { // 자리와 손에 든 것은 그대로 두고 몸만 바꾼다
-    const old = this.a; this.kind = kind; this.a = new Animal(kind, { scarf: this.scarf, seed: this.scarf / 360 }); scene.add(this.a.root); for (const m of Object.values(this.items)) this.a.hand.add(m); scene.remove(old.root);
+    const old = this.a; this.kind = kind; this.a = new Animal(kind, { scarf: this.scarf, seed: this.scarf / 360 }); dress(this.a, this.hat, this.eye, this.scarf); scene.add(this.a.root); for (const m of Object.values(this.items)) this.a.hand.add(m); scene.remove(old.root);
     spray(this.x, 1.5, this.z, 70, new T.Color('#ff4a30')); spray(this.x, 2.6, this.z, 50); if (kind === 'redsheep' && !this.wasRed) { this.wasRed = true; this.do('jump'); this.tag.say('음메에에에!', 4000); log('', `${this.name} 님이 붉은 양으로 변신했어요`, true); }
   }
+  wear(hat, eye, scarf) { if (hat === this.hat && eye === this.eye && scarf === this.scarf) return; this.hat = hat; this.eye = eye; this.scarf = scarf; dress(this.a, hat, eye, scarf); }
   own(k) { if (k === this.item) return; this.item = k; this.tag.em?.remove(); if (ITEMS[k] && !COIN[k]) { this.tag.em = document.createElement('em'); this.tag.em.textContent = ITEMS[k] + ' 주인'; this.tag.b.before(this.tag.em); } }
   gone() { scene.remove(this.a.root); this.tag.remove(); }
 }
@@ -200,7 +202,7 @@ function onMessage(m) {
     if (p && num(m.n, 0, 1e15) < (p.n || 0)) return; if (p && p.name !== nm) { p.gone(); people.delete(m.i); p = null; } if (p && p.kind !== k) p.become(k);
     if (!p) { if (people.size >= 40) return; p = new Person(m.i, nm, k, c, false); p.x = num(m.x, -50, 60); p.z = num(m.z, -40, 130); people.set(m.i, p); log('', `${nm} 님이 광장에 왔어요`, true); sfx.lantern(); count(); pushState(true); }
     if (num(m.n, 0, 1e15) < (p.n || 0)) return; p.n = m.n; // 두 경로 중 늦게 온 옛 위치는 무시
-    p.nx = num(m.x, -50, 60); p.nz = num(m.z, -40, 130); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
+    p.nx = num(m.x, -50, 60); p.nz = num(m.z, -40, 130); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; if (Array.isArray(m.w)) p.wear(Math.floor(num(m.w[0], 0, HATS.length - 1)), Math.floor(num(m.w[1], 0, EYES.length - 1)), c); p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
   }
   if (m.t === 'h') { pushState(true); const first = [myId, ...people.keys()].filter(i => i !== m.i).sort()[0]; if (first === myId) sendRank(); if (first === myId && (hist.length || wishes.length || juke.st)) send('y', { to: m.i, log: hist, w: wishes, m: juke.st }); return; }
   if (m.t === 'r') { if (Array.isArray(m.r)) BOARD.forEach((g, i) => { if (Array.isArray(m.r[i])) for (const e of m.r[i].slice(0, 12)) if (Array.isArray(e)) arcade.record(g, str(e[0], 10), Math.round(num(e[1], 0, 1000))); }); return; }
@@ -222,7 +224,7 @@ let lastTune = 0, lastSend = 0, lastKey = '', seq = Date.now();
 function pushState(force) {
   if (!me) return; const t = performance.now(), key = [me.x.toFixed(2), me.z.toFixed(2), me.r.toFixed(2), me.held, me.dancing].join();
   if (!force && t - lastSend < (key === lastKey ? 2500 : 130 + people.size * 9)) return; lastSend = t; lastKey = key;
-  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, it: me.item ?? -1, b: BOARD.map(g => bests[g] || 0), ...(bid && now() < bid.end + 2000 ? { a: bid } : {}), ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
+  send('s', { n: ++seq, x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +me.r.toFixed(2), h: me.held, d: me.dancing ? 1 : 0, dr: +me.drunk.toFixed(1), nm: me.name, k: me.kind, c: me.scarf, w: [me.hat, me.eye], it: me.item ?? -1, b: BOARD.map(g => bests[g] || 0), ...(bid && now() < bid.end + 2000 ? { a: bid } : {}), ...(juke.st && t - lastTune > 2000 ? (lastTune = t, { m: juke.st }) : {}) });
 }
 
 // ── 오락과 엽전
@@ -245,7 +247,7 @@ const arcade = new Arcade(scene, { sfx, now, BEAT: audio.BEAT,
   onOpen: g => { danced = me.dancing; [me.x, me.z, me.r] = g.stand; me.hold(''); if (g.id === 'ddr') me.dancing = true; pushState(true); },
   onClose: () => { me.dancing = danced; camera.clearViewOffset(); pushState(true); },
   onAct: (e, v) => { me.do(e === 'throw' ? 'toast' : 'jump'); if (e === 'punch') { if (!calm) shake = v / 1800; if (v > 750) { const p = GAMES.find(q => q.id === 'punch').at; spray(p[0] + .7, 2.2, p[1] + .4, 50); }; } },
-  onScore: (g, v, c) => { bests[g] = Math.max(bests[g] || 0, v); const bonus = scored(me, g, v) ? 30 : 0; send('g', { g, v }); earn(c + bonus); return bonus; } });
+  onScore: (g, v, c) => { bests[g] = Math.max(bests[g] || 0, v); store.set('ny-best-' + me.name + '-' + g, bests[g]); const bonus = scored(me, g, v) ? 30 : 0; send('g', { g, v }); earn(c + bonus); return bonus; } });
 // 경매: 돌림판이 멈추면 방 전체에 열린다. 상태를 모두가 나눠 갖고 가장 높은 값이 이긴다
 // 순위표는 방마다 이 기기에 남겨서 새로고침해도 이어진다
 try { const r = JSON.parse(store.get('ny-rank-' + code) || '[]'); BOARD.forEach((g, i) => { for (const e of r[i] || []) arcade.record(g, str(e[0], 10), Math.round(num(e[1], 0, 1000))); }); } catch { }
@@ -271,7 +273,7 @@ function runGames(dt, t, ms) {
   if (live) { const s = Math.max(0, Math.ceil((bid.end - ms) / 1000)), key = [bid.id, bid.bid, bid.who, s, coins].join(); if (key !== aKey) { aKey = key; $('aItem').textContent = ITEMS[bid.k]; $('aBid').textContent = bid.who ? `${bid.who === myId ? '내가' : bid.nm + ' 님이'} ${bid.bid}냥 불렀어요` : '아직 아무도 안 불렀어요'; $('aSec').textContent = s + '초'; $('aCoin').textContent = `내 엽전 ${coins}냥`; } }
   if (bid && bid.id !== soldId && ms > bid.end + 700) { // 낙찰
     soldId = bid.id; const w = bid.who === myId ? me : people.get(bid.who), item = ITEMS[bid.k]; if (!me) return; if (COIN[bid.k]) { log('', `${bid.by} 님이 돌림판에서 ${COIN[bid.k]}냥을 뽑았어요`, true); clerkSay('wheel', `${COIN[bid.k]}냥 당첨이요!`); if (w) { w.tag.say(`${COIN[bid.k]}냥 땄다`, 3600); spray(w.x, 3, w.z, 60); } if (w === me) { sfx.coin(); toast(`엽전 ${COIN[bid.k]}냥을 뽑았어요`); earn(COIN[bid.k]); } return; } if (!bid.who) { log('', `${item} 유찰. 아무도 안 샀어요`, true); return; }
-    log('', `${bid.nm} 님이 ${bid.bid}냥에 ${item} 낙찰`, true); sfx.gavel(); if (w === me) { earn(-bid.bid); me.own(bid.k); pushState(true); toast(`${item} 낙찰! 이름표에 달아드렸어요`); } if (w) { w.tag.say(`${item} 내 거다`, 4500); spray(w.x, 3, w.z, 60); }
+    log('', `${bid.nm} 님이 ${bid.bid}냥에 ${item} 낙찰`, true); sfx.gavel(); if (w === me) { earn(-bid.bid); me.own(bid.k); store.set('ny-item', bid.k); pushState(true); toast(`${item} 낙찰! 이름표에 달아드렸어요`); } if (w) { w.tag.say(`${item} 내 거다`, 4500); spray(w.x, 3, w.z, 60); }
   }
 }
 
@@ -290,25 +292,27 @@ $('yGo').onclick = e => { e.preventDefault(); const v = videoId($('yurl').value)
 const CHOICES = red ? [...PLAYABLE, 'redsheep'] : PLAYABLE; purse();
 let kind = CHOICES.includes(store.get('ny-kind')) ? store.get('ny-kind') : pick(PLAYABLE), preview = null;
 $('nick').value = store.get('ny-name') || '';
+const saved = (k, a, b, d) => { const v = store.get('ny-' + k); return v === null || v === '' || !Number.isFinite(+v) ? d : Math.round(clamp(+v, a, b)); }; // 나갔다 와도 꾸민 것, 낙찰품, 최고 점수가 그대로
 // 고르기 칸에 넣을 동물 얼굴을 게임 속 모델 그대로 찍는다
-const faces = (() => {
-  const N = 144, rt = new T.WebGLRenderTarget(N, N, { samples: 4 }), s = new T.Scene(), c = new T.PerspectiveCamera(18.5, 1, .1, 30), px = new Uint8Array(N * N * 4), out = {}, key = new T.DirectionalLight('#fff4e0', 2.6); key.position.set(-2, 4, 5); s.add(key, new T.HemisphereLight('#ffffff', '#c08a70', 2));
-  for (const k of [...PLAYABLE, 'redsheep']) {
-    const a = new Animal(k, { seed: .3 }); a.root.rotation.y = .22; a.update(.016, 0, 0, { mode: 'stand' }); s.add(a.root); c.position.set(0, 1.5 + .1, 5.2); c.lookAt(0, 1.62, 0);
+const portraits = (kinds, N, view, wear) => {
+  const rt = new T.WebGLRenderTarget(N, N, { samples: 4 }), s = new T.Scene(), c = new T.PerspectiveCamera(view[0], 1, .1, 30), px = new Uint8Array(N * N * 4), out = {}, key = new T.DirectionalLight('#fff4e0', 2.6); key.position.set(-2, 4, 5); s.add(key, new T.HemisphereLight('#ffffff', '#c08a70', 2));
+  for (const k of kinds) {
+    const a = new Animal(k, { seed: .3, scarf: wear ? wear[2] : null }); if (wear) dress(a, ...wear); a.root.rotation.y = .22; a.update(.016, 0, 0, { mode: 'stand' }); s.add(a.root); c.position.set(0, view[1] - .02, 5.2); c.lookAt(0, view[1], 0);
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); s.remove(a.root);
     const v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d'), im = g.createImageData(N, N);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = ((N - 1 - y) * N + x) * 4, o = (y * N + x) * 4, al = px[i + 3] / 255; for (let q = 0; q < 3; q++) im.data[o + q] = al ? 255 * Math.pow(Math.min(1, px[i + q] / 255 / al), 1 / 2.2) : 0; im.data[o + 3] = px[i + 3]; }
     g.putImageData(im, 0, 0); out[k] = v;
   }
   renderer.setRenderTarget(null); rt.dispose(); return out;
-})();
+};
+const faces = portraits([...PLAYABLE, 'redsheep'], 144, [18.5, 1.62]);
 for (const k of CHOICES) { const b = document.createElement('button'); b.type = 'button'; b.append(faces[k]); b.setAttribute('aria-label', KINDS[k].name); b.title = KINDS[k].name; b.setAttribute('role', 'radio'); b.dataset.k = k; b.onclick = () => choose(k); $('kinds').append(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'anyone'; b.textContent = '아무나'; b.onclick = () => choose(pick(PLAYABLE.filter(k => k !== kind))); $('kinds').append(b); }
 function choose(k) { kind = k; $('kindName').textContent = KINDS[k].name; for (const b of $('kinds').children) if (b.dataset.k) b.setAttribute('aria-checked', b.dataset.k === k); if (preview) scene.remove(preview.root); preview = new Animal(k, { scarf: 12 }); scene.add(preview.root); }
 choose(kind); $('roomNote').textContent = '모두 같은 광장으로 들어가요.';
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
-  scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now(); arcade.mine = name; for (const g of BOARD) bests[g] = arcade.board[g].get(name) || 0;
+  scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, saved('hue', 0, 359, Math.floor(Math.random() * 360)), true); store.set('ny-hue', me.scarf); me.wasRed = red; me.wear(saved('hat', 0, HATS.length - 1, 0), saved('eye', 0, EYES.length - 1, 0), me.scarf); { const it = saved('item', -1, ITEMS.length - 1, -1); if (it >= 0) me.own(it); } me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now(); arcade.mine = name; for (const g of BOARD) { bests[g] = Math.max(arcade.board[g].get(name) || 0, saved('best-' + name + '-' + g, 0, 1000, 0)); if (bests[g]) arcade.record(g, name, bests[g]); }
   $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); setTimeout(turnRed, 2500); log('', '가까이 가면 버튼이 떠요. 게임으로 엽전을 벌어서 샴페인, 폭죽, 풍등을 사요. 300냥을 모으면 붉은 양으로 변신해요. 클럽은 오른쪽, 먹자골목은 뒤쪽, 점집은 왼쪽이에요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
   try { net = await connect(code, myId, onMessage, n => { const was = links; links = n; count(); if (n > was) { pushState(true); send('h'); sendRank(); } }); } catch { toast('실시간 연결에 실패했어요. 새로고침해 주세요.'); }
 };
@@ -369,7 +373,14 @@ $('wishGo').onclick = e => { e.preventDefault(); const x = str($('wish').value, 
 // ── 캐릭터 바꾸기: 언제든 공짜. 붉은 양은 300냥을 모은 사람만, 한 번 얻으면 계속 갈아입을 수 있다
 let woreAt = -9e9; const wearBtns = [...PLAYABLE, 'redsheep'].map(k => { const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'); b.type = 'button'; c.width = faces[k].width; c.height = faces[k].height; c.getContext('2d').drawImage(faces[k], 0, 0); b.dataset.k = k; b.append(c, n); $('wearList').append(b);
   b.onclick = () => { if (k === 'redsheep' && !red) { $('wearSay').textContent = `붉은 양은 ${GOAL}냥을 모으면 열려요. ${Math.max(0, GOAL - coins)}냥 남았어요`; return; } $('wear').close(); if (k === me.kind || me.fly >= 0) return; woreAt = performance.now(); store.set('ny-kind', k); me.become(k); me.tag.say(k === 'redsheep' ? '음메에에에!' : `나 이제 ${KINDS[k].name}`, 2600); sfx.lantern(); if (k === 'redsheep') sfx.baa(); pushState(true); }; return b; });
-function openWear() { if (snap || arcade.on || me.fly >= 0 || performance.now() - woreAt < 1200) return; joy = [0, 0]; for (const k in keys) keys[k] = false; $('wearSay').textContent = '누르면 바로 바뀌어요'; for (const b of wearBtns) { const k = b.dataset.k, lock = k === 'redsheep' && !red; b.classList.toggle('lock', lock); b.setAttribute('aria-pressed', k === me.kind); b.lastChild.textContent = lock ? `${KINDS[k].name} (${GOAL}냥)` : KINDS[k].name; } $('wear').showModal(); }
+function openWear() { if (snap || arcade.on || me.fly >= 0 || performance.now() - woreAt < 1200) return; joy = [0, 0]; for (const k in keys) keys[k] = false; $('wearSay').textContent = '누르면 바로 바뀌어요'; wearTab(false); for (const b of wearBtns) { const k = b.dataset.k, lock = k === 'redsheep' && !red; b.classList.toggle('lock', lock); b.setAttribute('aria-pressed', k === me.kind); b.lastChild.textContent = lock ? `${KINDS[k].name} (${GOAL}냥)` : KINDS[k].name; } $('wear').showModal(); }
+// 꾸미기 칸: 고르면 바로 입고, 다음에 와도 그대로다
+function wearTab(on) { $('dressUp').hidden = !on; $('wearList').hidden = $('wearSay').hidden = on; $('tabKind').setAttribute('aria-pressed', !on); $('tabDress').setAttribute('aria-pressed', on); if (on) mirror(); }
+function mirror() { const c = portraits([me.kind], 300, [31, 1.52], [me.hat, me.eye, me.scarf])[me.kind]; c.id = 'mirror'; $('mirror').replaceWith(c); const i = HUES.indexOf(me.scarf); [[$('dHat'), me.hat], [$('dEye'), me.eye], [$('dHue'), i]].forEach(([r, v]) => [...r.children].forEach((b, n) => b.setAttribute('aria-pressed', n === v))); $('hueRow').hidden = !!KINDS[me.kind].bow; }
+function put(k, v) { const w = { hat: me.hat, eye: me.eye, hue: me.scarf, [k]: v }; me.wear(w.hat, w.eye, w.hue); store.set('ny-' + k, v); sfx.pop(); mirror(); pushState(true); }
+for (const [id, k, list] of [['dHat', 'hat', HATS], ['dEye', 'eye', EYES]]) list.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => put(k, i); $(id).append(b); });
+for (const h of HUES) { const b = document.createElement('button'); b.type = 'button'; b.style.background = `hsl(${h} 85% 55%)`; b.setAttribute('aria-label', '목도리 색 ' + (HUES.indexOf(h) + 1)); b.onclick = () => put('hue', h); $('dHue').append(b); }
+$('tabKind').onclick = () => wearTab(false); $('tabDress').onclick = () => wearTab(true);
 $('wearClose').onclick = () => $('wear').close(); setInterval(() => { if ($('wear').open && nearMidnight()) $('wear').close(); }, 500);
 
 // ── 셀카: 누른 사람 둘레에 있던 친구들이 자동으로 줄을 서고, 저마다 자기 화면에서 같은 자리를 찍는다. 사진은 각자 기기에만 남는다
