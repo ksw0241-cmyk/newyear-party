@@ -24,14 +24,15 @@ const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u202a-\u
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 
 // ── 방: 주소의 # 뒤가 방 코드
-let code = location.hash.slice(1), madeRoom = false;
-if (!/^[A-Za-z0-9_-]{8,40}$/.test(code)) { code = [...crypto.getRandomValues(new Uint8Array(14))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); madeRoom = true; history.replaceState(null, '', '#' + code); }
+// 뒤에 아무것도 없는 짧은 주소는 모두 같은 광장(HOME)으로 들어간다
+const HOME = 'cmy5s6smbsfnqr';
+let code = location.hash.slice(1); if (!/^[A-Za-z0-9_-]{8,40}$/.test(code)) code = HOME;
 addEventListener('hashchange', () => location.reload());
 
 // ── 주최자만 자정 미리보기를 쓴다. 전용 주소(?host=열쇠)로 한 번 열면 이 기기가 기억한다
 const HOST_HASH = 'dced650ad02c537c7edeeaad1ccea4cd0941e252b3ba9f200ff8638f79e704d6';
 const isHost = await (async () => { const q = new URLSearchParams(location.search).get('host'), k = q || store.get('ny-host'); if (q) history.replaceState(null, '', location.pathname + location.hash); if (!k) return false; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k))); const ok = [...d].map(b => b.toString(16).padStart(2, '0')).join('') === HOST_HASH; if (ok) store.set('ny-host', k); return ok; })();
-const inviteUrl = () => location.origin + location.pathname + '#' + code;
+const inviteUrl = () => location.origin + location.pathname + (code === HOME ? '' : '#' + code);
 
 // ── 시각: 기기 시계가 많이 틀리면 서버 시각으로 보정
 let skew = 0; const now = () => Date.now() + skew;
@@ -303,7 +304,7 @@ const faces = (() => {
 for (const k of CHOICES) { const b = document.createElement('button'); b.type = 'button'; b.append(faces[k]); b.setAttribute('aria-label', KINDS[k].name); b.title = KINDS[k].name; b.setAttribute('role', 'radio'); b.dataset.k = k; b.onclick = () => choose(k); $('kinds').append(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'anyone'; b.textContent = '아무나'; b.onclick = () => choose(pick(PLAYABLE.filter(k => k !== kind))); $('kinds').append(b); }
 function choose(k) { kind = k; $('kindName').textContent = KINDS[k].name; for (const b of $('kinds').children) if (b.dataset.k) b.setAttribute('aria-checked', b.dataset.k === k); if (preview) scene.remove(preview.root); preview = new Animal(k, { scarf: 12 }); scene.add(preview.root); }
-choose(kind); $('roomNote').textContent = madeRoom ? '새 방이에요. 입장한 뒤 "친구 부르기"로 링크를 보내세요.' : '초대받은 방으로 들어가요.';
+choose(kind); $('roomNote').textContent = '모두 같은 광장으로 들어가요.';
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
   scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now(); arcade.mine = name; for (const g of BOARD) bests[g] = arcade.board[g].get(name) || 0;
