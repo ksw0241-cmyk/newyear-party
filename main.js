@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.min.js';
-import { champagne } from './props.js';
-import { FOODS, FOOD_IDS, foodGeo, confine, PLAZA, SH } from './food.js?v=9';
-import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js';
+import { champagne } from './props.js?v=10';
+import { FOODS, FOOD_IDS, foodGeo, confine, PLAZA, SH } from './food.js?v=10';
+import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js?v=10';
 import { Post, capture } from './post.js';
-import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=9';
+import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=10';
 import * as audio from './audio.js?v=7';
-import { Arcade, GAMES, ITEMS, BOARD, GLYPHS } from './games.js?v=9';
+import { Arcade, GAMES, ITEMS, BOARD, GLYPHS } from './games.js?v=10';
 import { connect } from './net.js';
 import { Jukebox, videoId } from './youtube.js?v=9';
 
@@ -78,7 +78,7 @@ function runAlley(dt, t, beat, fest, home) {
     q.a.root.visible = true; q.wave = Math.max(0, (q.wave || 0) - dt);
     if (me && q.f) { const inside = Math.hypot(q.f.x - me.x, q.f.z - me.z) < 4.6; if (inside && !q.inside) { q.tag.say(pick(q.f.hi), 3200); q.wave = 2.4; sfx.bellhop(); } q.inside = inside; }
     if (me && !q.tag.bub && Math.random() < dt * .03) q.tag.say(pick(home ? CLOSE_SAY : q.guest ? GUEST_SAY : CLERK_SAY), 2800);
-    q.a.update(dt, t, beat, { mode: home ? 'tired' : fest ? 'dance' : 'stand', raise: Math.min(1, q.wave * 2) * .95, drunk: q.guest ? 1.6 : 0 });
+    q.a.update(dt, t, beat, { mode: home ? 'tired' : fest ? 'dance' : 'stand', raise: Math.min(1, q.wave * 2) * .95, drunk: q.guest ? 1.6 : 0, crazy: fest });
     q.tag.place(q.x, 2.5, q.z); if (me && Math.hypot(q.x - me.x, q.z - me.z) > 26) q.tag.el.hidden = true;
   }
 }
@@ -122,7 +122,7 @@ class Person {
     const mode = this.fly >= 0 ? 'jump' : this.emote === 'bow' || this.emote === 'jump' ? this.emote : this.moving ? 'walk' : away ? 'sleep' : party || this.dancing ? 'dance' : inClub(this) ? 'club' : 'stand';
     const want = this.held === 'spark' ? .95 : this.emote === 'toast' ? 1 : this.held ? .72 : 0; this.raise += (want - this.raise) * Math.min(1, dt * 10); this.drunk = Math.max(0, this.drunk - dt / 70);
     this.a.root.position.set(this.x, 0, this.z); this.a.root.rotation.y = this.r; lift(this, dt);
-    this.a.update(dt, t, beat, { mode, style: Math.floor(beat / 16) % 2, raise: this.raise, drunk: this.drunk, since: this.fly >= 0 ? .3 : since }); this.y = ride(this, dt);
+    this.a.update(dt, t, beat, { mode, style: Math.floor(beat / 16) % 2, raise: this.raise, drunk: this.drunk, since: this.fly >= 0 ? .3 : since, crazy: party }); this.y = ride(this, dt);
     if (this.held && this.held !== 'spark') { // 팔을 흔들어도 잔은 늘 똑바로. 건배할 때만 기울여 마신다
       const g = this.items[this.held], h = this.a.hand; h.updateWorldMatrix(true, false); h.getWorldQuaternion(_q1).invert(); const sip = this.emote === 'toast' ? Math.sin(clamp((since - .5) / 1, 0, 1) * PI) * .8 : 0;
       g.quaternion.copy(_q1).multiply(_q2.setFromEuler(_eu.set(-sip, this.a.root.rotation.y, Math.sin(t * 3) * .05, 'YXZ'))); g.position.set(0, -.02, .05); g.position.add(_v.set(0, -.2, 0).applyQuaternion(_q1));
@@ -144,7 +144,8 @@ class Person {
 const NK = ['redsheep', 'bear', 'capy', 'cat', 'pig', 'frog', 'tiger', 'penguin', 'rabbit', 'horse', 'sheep', 'otter', 'pig', 'bear', 'cat', 'frog', 'bear', 'rabbit'], DANCERS = [6, 7, 10, 11, 16, 17]; // 클럽 붙박이들
 const NP = [[-5.0, -5.4], [4.6, -5.4], [-6.0, -3.4], [6.4, -3.9], [-22, -3], [22, -3], [38.6, 11.6], [49.5, 13.6], [-6.4, 5], [6.6, 5.4], [40.6, 18.2], [49, 17.6], [-20, 24], [20.5, 24], [-12, 33], [12.5, 34], [51.4, 10.6], [44.2, 14.6]];
 const npcs = NP.map(([x, z], i) => { const a = new Animal(NK[i], { seed: (i * .37 + .11) % 1 }); a.root.position.set(x, 0, z); const club = DANCERS.indexOf(i); a.root.rotation.y = club >= 0 ? Math.atan2(CLUB.x - 10 - x, CLUB.z - z) : i % 3 ? Math.atan2(-x, 6 - z) : PI + (i - 8) * .1; const r0 = a.root.rotation.y; scene.add(a.root); const col = [x, z, .75]; COLLIDE.push(col); a.wear = i % 2 === 0; return { club, col, i, x0: x, z0: z, step: 0, r: r0, r0, fly: -1, a, x, z, lazy: i % 3 === 1, d: (i * .37 % 1) * 1.4, tag: new Tag('') }; });
-const giant = new Animal('redsheep', { seed: .02 }); giant.root.scale.setScalar(20.5); giant.shades.visible = true; giant.root.visible = false; giant.shadow.visible = false; scene.add(giant.root);
+npcs.filter(n => n.a.tongue).forEach((n, i) => { n.a.out = i % 2 === 0; }); // 평소엔 절반만 혀를 내민다. 참가자는 안 내민다
+const giant = new Animal('redsheep', { seed: .02 }); giant.out = true; giant.root.scale.setScalar(20.5); giant.shades.visible = true; giant.root.visible = false; giant.shadow.visible = false; scene.add(giant.root);
 const oldHorse = new Animal('horse', { seed: .5 }); oldHorse.root.position.set(-7.2, 1.68, -9.4); scene.add(oldHorse.root); const horseTag = new Tag('2026년 담당');
 
 // ── 상태
@@ -185,7 +186,8 @@ function onMessage(m) {
     if (num(m.n, 0, 1e15) < (p.n || 0)) return; p.n = m.n; // 두 경로 중 늦게 온 옛 위치는 무시
     p.nx = num(m.x, -50, 60); p.nz = num(m.z, -40, 115); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
   }
-  if (m.t === 'h') { pushState(true); const first = [myId, ...people.keys()].filter(i => i !== m.i).sort()[0]; if (first === myId && (hist.length || wishes.length || juke.st)) send('y', { to: m.i, log: hist, w: wishes, m: juke.st }); return; }
+  if (m.t === 'h') { pushState(true); const first = [myId, ...people.keys()].filter(i => i !== m.i).sort()[0]; if (first === myId) sendRank(); if (first === myId && (hist.length || wishes.length || juke.st)) send('y', { to: m.i, log: hist, w: wishes, m: juke.st }); return; }
+  if (m.t === 'r') { if (Array.isArray(m.r)) BOARD.forEach((g, i) => { if (Array.isArray(m.r[i])) for (const e of m.r[i].slice(0, 12)) if (Array.isArray(e)) arcade.record(g, str(e[0], 10), Math.round(num(e[1], 0, 1000))); }); return; }
   if (m.t === 'y') { if (m.to !== myId || onMessage.got) return; onMessage.got = 1; heardMusic(m.m); if (Array.isArray(m.log)) for (const e of m.log.slice(-12)) if (Array.isArray(e)) { const n = str(e[0], 10), x = str(e[1], 80); if (x) { log(n, x); remember(n, x); } } if (Array.isArray(m.w)) for (const e of m.w.slice(-14)) if (Array.isArray(e)) { const x = str(e[0], 44); if (x) addWish(x, str(e[1], 10), 0, 0, num(e[2], 0, 1), true); } return; }
   if (!p) return; p.seen = performance.now();
   if (performance.now() - (p.lastAct || 0) < 60) return; p.lastAct = performance.now();
@@ -216,6 +218,10 @@ const arcade = new Arcade(scene, { sfx, now, BEAT: audio.BEAT,
   onAct: (e, v) => { me.do(e === 'throw' ? 'toast' : 'jump'); if (e === 'punch') { if (!calm) shake = v / 1800; if (v > 750) spray(-6.7, 2.2, 29.3 + SH, 50); } },
   onScore: (g, v, c) => { earn(c); bests[g] = Math.max(bests[g] || 0, v); arcade.record(g, me.name, v); boast(me, g, v); send('g', { g, v }); } });
 // 경매: 돌림판이 멈추면 방 전체에 열린다. 상태를 모두가 나눠 갖고 가장 높은 값이 이긴다
+// 순위표는 방마다 이 기기에 남겨서 새로고침해도 이어진다
+try { const r = JSON.parse(store.get('ny-rank-' + code) || '[]'); BOARD.forEach((g, i) => { for (const e of r[i] || []) arcade.record(g, str(e[0], 10), Math.round(num(e[1], 0, 1000))); }); } catch { }
+arcade.onRecord = () => store.set('ny-rank-' + code, JSON.stringify(arcade.dump()));
+const sendRank = () => { if (BOARD.some(g => arcade.board[g].size)) send('r', { r: arcade.dump(12) }); };
 let bid = null, soldId = '';
 const SPIN = 4500;
 function hearBid(a) {
@@ -271,14 +277,16 @@ function choose(k) { kind = k; $('kindName').textContent = KINDS[k].name; for (c
 choose(kind); $('roomNote').textContent = madeRoom ? '새 방이에요. 입장한 뒤 "친구 부르기"로 링크를 보내세요.' : '초대받은 방으로 들어가요.';
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
-  scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now();
+  scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now(); arcade.mine = name; for (const g of BOARD) bests[g] = arcade.board[g].get(name) || 0;
   $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); log('', '가판대에 가까이 가면 버튼이 떠요. 노래는 무대 앞에서 신청해요. 오른쪽 클럽에 디디알과 다트, 뒤쪽 먹자골목에 펀치와 돌림판 경매가 있어요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
-  try { net = await connect(code, myId, onMessage, n => { const was = links; links = n; count(); if (n > was) { pushState(true); send('h'); } }); } catch { toast('실시간 연결에 실패했어요. 새로고침해 주세요.'); }
+  try { net = await connect(code, myId, onMessage, n => { const was = links; links = n; count(); if (n > was) { pushState(true); send('h'); sendRank(); } }); } catch { toast('실시간 연결에 실패했어요. 새로고침해 주세요.'); }
 };
 addEventListener('pagehide', () => net?.bye());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { audio.resume(); pushState(true); } });
 addEventListener('pointerdown', () => audio.resume(), true);
 setInterval(() => { if (document.hidden) pushState(true); }, 3000); // 다른 앱을 보는 동안에도 자리는 지킨다
+
+setInterval(() => { if (me && Math.random() < .5) sendRank(); }, 15000); // 순위표는 가끔 서로 맞춰서 모두 같은 표를 본다
 
 // ── 조작
 const keys = {}, typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('lantern').open || $('music').open || !!arcade.on;
@@ -393,12 +401,12 @@ function frame() {
     me.update(dt, t, beat, fest);
   }
   for (const p of people.values()) { p.update(dt, t, beat, fest); if (p0 - p.seen > 75000) { p.gone(); people.delete(p.id); count(); } }
-  for (const n of npcs) { lift(n, dt); if (home && !(n.fly >= 0)) { goHome(n, dt, ht, t, beat); continue; } const up = party && (pt > .3 + n.d || partyT0 < 0); n.a.shades.visible = up && n.a.wear; n.a.update(dt, t, beat, n.fly >= 0 ? { mode: 'jump', since: .3 } : { style: n.club % 2 ? 0 : 1, mode: n.club >= 0 && (up ? Math.floor(beat / 16) % 2 : sec > 10) ? 'club' : up ? 'dance' : sec <= 10 ? 'tremble' : n.lazy ? 'sleep' : 'four', wild: 1.25 }); if (Math.random() < dt * (party ? .035 : .008) && me) n.tag.say(pick(n.club >= 0 && (!party || Math.random() < .4) ? CLUB_SAY : party ? NPC_SAY : NPC_IDLE), 2800); n.a.root.position.x = n.x; const hy2 = ride(n, dt); n.a.root.rotation.y = n.r0; if (n.fly >= .9 && n.fly < 2.5) n.a.root.rotation.y += n.fly * 9; n.tag.place(n.x, hy2 + (party ? 2.4 : 1.8), n.z); if (!party && n.fly >= 0) { n.fly = 99; ride(n, 0); n.a.root.position.y = 0; } }
+  for (const n of npcs) { lift(n, dt); if (home && !(n.fly >= 0)) { goHome(n, dt, ht, t, beat); continue; } const up = party && (pt > .3 + n.d || partyT0 < 0); n.a.shades.visible = up && n.a.wear; n.a.update(dt, t, beat, n.fly >= 0 ? { mode: 'jump', since: .3, crazy: true } : { crazy: up, style: n.club % 2 ? 0 : 1, mode: n.club >= 0 && (up ? Math.floor(beat / 16) % 2 : sec > 10) ? 'club' : up ? 'dance' : sec <= 10 ? 'tremble' : n.lazy ? 'sleep' : 'four', wild: 1.25 }); if (Math.random() < dt * (party ? .035 : .008) && me) n.tag.say(pick(n.club >= 0 && (!party || Math.random() < .4) ? CLUB_SAY : party ? NPC_SAY : NPC_IDLE), 2800); n.a.root.position.x = n.x; const hy2 = ride(n, dt); n.a.root.rotation.y = n.r0; if (n.fly >= .9 && n.fly < 2.5) n.a.root.rotation.y += n.fly * 9; n.tag.place(n.x, hy2 + (party ? 2.4 : 1.8), n.z); if (!party && n.fly >= 0) { n.fly = 99; ride(n, 0); n.a.root.position.y = 0; } }
   runAlley(dt, t, beat, fest, home);
   // 2026년 말은 로켓 퇴근, 2027년 붉은 양이 솟는다
   const hy = party ? (partyT0 < 0 ? 99 : Math.max(0, pt - 1.3) ** 2 * 5) : 0; oldHorse.root.visible = hy < 60; oldHorse.root.position.set(-7.2, 1.68 + hy, -9.4 + hy * .25); oldHorse.root.rotation.y = hy * .5;
   if (hy < 60) { oldHorse.update(dt, t, beat, { mode: party ? 'jump' : 'stand', since: .3 }); if (hy > 0) for (let i = 0; i < 6; i++) fw.add(-7.2 + (Math.random() - .5) * .6, 1.9 + hy, -9.4 + hy * .25, (Math.random() - .5) * 2, -6, 0, GOLD, .7, .5, 1); } horseTag.place(-7.2, 4.2 + hy, -9.4); if (hy > 25 || !me) horseTag.el.hidden = true;
-  giant.root.visible = party && (pt > 2.2 || partyT0 < 0); if (giant.root.visible) { const u = partyT0 < 0 ? 1 : clamp((pt - 2.2) / 2.6, 0, 1), e = 1 - (1 - u) ** 3; const dn = clamp((ht - 12) / 16, 0, 1); giant.root.position.set(0, -36 + e * 36 - dn * dn * 46, -41); giant.root.visible = dn < 1; giant.shades.visible = !home; giant.update(dt, t, beat, { mode: home ? 'tired' : 'dance', wild: 1.1 }); }
+  giant.root.visible = party && (pt > 2.2 || partyT0 < 0); if (giant.root.visible) { const u = partyT0 < 0 ? 1 : clamp((pt - 2.2) / 2.6, 0, 1), e = 1 - (1 - u) ** 3; const dn = clamp((ht - 12) / 16, 0, 1); giant.root.position.set(0, -36 + e * 36 - dn * dn * 46, -41); giant.root.visible = dn < 1; giant.shades.visible = !home; giant.update(dt, t, beat, { crazy: true, mode: home ? 'tired' : 'dance', wild: 1.1 }); }
   if (preview) { preview.root.rotation.y = .1 + Math.sin(t) * .35; preview.update(dt, t, beat, { mode: 'dance' }); }
   stallTags.forEach((g, i) => { me ? g.place(STALLS[i].x, 3.7, STALLS[i].z) : g.el.hidden = true; });
 
@@ -411,7 +419,7 @@ function frame() {
     if (t < turnBack && !drag) yaw += (Math.round(yaw / (2 * PI)) * 2 * PI - yaw) * Math.min(1, dt * 4);
     const free = !arcade.on, d = 8.8 * zoom, up = (party ? 2.2 : 1.5) + sky * 4.6; _v.set(me.x + Math.sin(yaw) * d, clamp((party ? 2.9 : 3.5) + (zoom - 1) * 4 - pitch * .5, .6, 9), me.z + Math.cos(yaw) * d); confine(_v, PLAZA.r + 4, 13.6, 92 + SH, 8.9, 53.6); if (free) cam.lerp(_v, 1 - Math.exp(-6 * dt)); _v.set(me.x - Math.sin(yaw) * 6, 2.9 + up + pitch + me.y * .85, me.z - Math.cos(yaw) * 6); if (free) look.lerp(_v, 1 - Math.exp(-7 * dt));
   } else { const a = Math.sin(t * .12) * .06; cam.set(Math.sin(a) * 16, 3.2, 17); look.set(0, tall ? 1.5 : 5.6, -6); if (preview) preview.root.position.set(tall ? 0 : 1.7, tall ? 4.15 : .3, tall ? 9 : 10); if (!tall && preview) look.x = 0; }
-  if (me && arcade.on) { const g = arcade.spot(); cam.lerp(_v.set(...g.cam), 1 - Math.exp(-5 * dt)); look.lerp(_v.set(...g.look), 1 - Math.exp(-6 * dt)); const w = innerWidth, h = innerHeight; tall ? camera.setViewOffset(w, h, 0, h * .3, w, h) : camera.setViewOffset(w, h, -Math.min(230, w * .16), 0, w, h); }
+  if (me && arcade.on) { const g = arcade.spot(); cam.lerp(_v.set(...g.cam), 1 - Math.exp(-5 * dt)); look.lerp(_v.set(...g.look), 1 - Math.exp(-6 * dt)); const w = innerWidth, h = innerHeight; tall ? camera.setViewOffset(w, h, 0, h * .3, w, h) : camera.setViewOffset(w, h, -(w >= 1000 && h > 640 ? Math.min(350, w * .27) : Math.min(230, w * .16)), 0, w, h); }
   runGames(dt, t, ms);
   if (me) world.alley.fade(me, cam, dt);
   camera.position.copy(cam); if (shake > .01) { shake *= Math.exp(-dt * 1.5); camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; } camera.lookAt(look);

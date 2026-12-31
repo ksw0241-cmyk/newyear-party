@@ -1,9 +1,9 @@
 import { Streaks } from './streaks.js';
 import * as T from './vendor/three.module.min.js';
-import { buildAlley, PLAZA, SH } from './food.js?v=9';
+import { buildAlley, PLAZA, SH } from './food.js?v=10';
 import { wet, probe, streetLit, festoon, mirrorBall } from './post.js';
-import { champagne, rocket, clock, lantern } from './props.js';
-import { bake, G, bakedMat, normalMap } from './animals.js';
+import { champagne, rocket, clock, lantern } from './props.js?v=10';
+import { bake, G, bakedMat, normalMap } from './animals.js?v=10';
 const { sph, cone, cyl, box, low } = G, PI = Math.PI;
 export const CLUB = { x: 44.5, z: PLAZA.z, r: 9, h: .26 }; // 광장 오른쪽 클럽 자리
 export const STALLS = [

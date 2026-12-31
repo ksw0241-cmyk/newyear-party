@@ -1,7 +1,7 @@
 // 먹자골목: 알전구 달린 포장마차 여섯 곳과 점원 동물
 import * as T from './vendor/three.module.min.js';
 import { wet, probe, festoon } from './post.js';
-import { bake, G, bakedMat, plainMat, Animal } from './animals.js';
+import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=10';
 const { sph, low, cone, cyl, box } = G, PI = Math.PI;
 export const PLAZA = { z: 13, r: 35 }, SH = 20; // 광장 중심과 반지름, 먹자골목을 뒤로 민 거리
 export const FOODS = [
@@ -86,6 +86,7 @@ export function buildAlley(root, collide, phone) {
   // 음식에서 오르는 김: 옅은 구름 그림
   const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sx = sc.getContext('2d'), sg = sx.createRadialGradient(32, 32, 0, 32, 32, 32); sg.addColorStop(0, 'rgba(255,246,236,.9)'); sg.addColorStop(1, 'rgba(255,246,236,0)'); sx.fillStyle = sg; sx.fillRect(0, 0, 64, 64);
   const st = new T.CanvasTexture(sc), steam = FOODS.filter(f => f.id !== 'soju').flatMap(f => [0, 1, 2, 3].map(i => { const q = new T.Sprite(new T.SpriteMaterial({ map: st, transparent: true, opacity: 0, depthWrite: false })); scene.add(q); return { q, f, i }; }));
+  staff.filter(q => q.a.tongue).forEach((q, i) => { q.a.out = i % 2 === 0; }); // 혀는 절반만 내민다
   const mesh = new T.Mesh(bake(P), bakedMat); mesh.receiveShadow = true; scene.add(mesh);
   const bm = new T.InstancedMesh(new T.SphereGeometry(.1, 10, 8), (() => { const q = new T.MeshBasicMaterial({ color: new T.Color('#ffcf80').multiplyScalar(2.4), fog: false }); q.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'transformed *= smoothstep(1.5,6.,-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z);\n#include <project_vertex>'); }; return q; })(), bulbs.length), m4 = new T.Matrix4(); bulbs.forEach((b, i) => { m4.makeTranslation(...b); bm.setMatrixAt(i, m4); }); bm.frustumCulled = false; scene.add(bm);
   for (const z of phone ? [56] : [45, 68]) { const l = new T.PointLight('#ffd0a0', phone ? 78 : 60, phone ? 48 : 34, 1.35); l.position.set(0, 4.6, z); scene.add(l); }

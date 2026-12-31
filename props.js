@@ -1,6 +1,6 @@
 // 손에 드는 샴페인 잔과 막대 폭죽 모형
 import * as T from './vendor/three.module.min.js';
-import { bake, G, plainMat } from './animals.js';
+import { bake, G, plainMat } from './animals.js?v=10';
 const V = a => a.map(([r, y]) => new T.Vector2(r, y)), PI = Math.PI;
 export const clock = { t: { value: 0 }, h: { value: 800 } };
 

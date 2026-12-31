@@ -75,6 +75,22 @@ export function bake(parts) {
 }
 export const G = { sph, low, cone, cyl, box }, bakedMat = mat;
 
+// 혀: 뿌리는 얼굴 속에 묻혀 있고, 입술을 넘어 아래로 말리는 도톰한 U자 한 덩어리
+function tongueGeo(L, W) {
+  const nu = 16, nv = 18, P = [], I = [], B = (u, a, b, c) => (1 - u) ** 2 * a + 2 * u * (1 - u) * b + u * u * c, D = (u, a, b, c) => 2 * (1 - u) * (b - a) + 2 * u * (c - b);
+  for (let i = 0; i <= nu; i++) { const u = 1 - (1 - i / nu) ** 1.6, y = B(u, .004, .012, -L), z = B(u, -.09, .05, .012), dy = D(u, .004, .012, -L), dz = D(u, -.09, .05, .012), l = Math.hypot(dy, dz), ny = dz / l, nz = -dy / l, r = u < .6 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - .6) / .4) ** 2));
+    for (let j = 0; j <= nv; j++) { const a = j / nv * Math.PI * 2, x = Math.cos(a), h = Math.sin(a) * .026 * Math.sqrt(r) * (r > 0 ? 1 : 0) - (Math.sin(a) > 0 ? .011 * r * Math.exp(-x * x * 14) : 0); P.push(x * W * r, y + ny * h, z + nz * h); } }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+// 팔과 손: 가는 팔목에 통통한 손바닥, 엄지와 손가락 셋. 펭귄은 납작한 날개
+function armParts(limb, paw, kind) {
+  if (kind === 'penguin') return [[sph, limb, [0, -.22, 0], [.075, .28, .15]], [sph, limb, [0, -.42, -.02], [.05, .13, .095]]];
+  const frog = kind === 'frog', out = [[sph, limb, [0, -.13, 0], [.118, .17, .118]], [sph, limb, [0, -.26, .005], [.09, .15, .09]], [sph, paw, [0, -.4, .01], [.088, .098, .118]]];
+  for (const q of [-1, 0, 1]) { const z = .01 + q * .075, y = -.49 - (q ? 0 : .02); out.push([sph, paw, [0, y, z], [.05, .078, .044], [-q * .22, 0, 0]]); if (frog) out.push([sph, paw, [0, y - .062, z + q * .014], .056]); }
+  out.push([sph, paw, [0, -.375, .135], [.045, .045, .078], [.55, 0, 0]]); return out;
+}
+
 const cache = {};
 function geos(kind) {
   if (cache[kind]) return cache[kind];
@@ -113,7 +129,7 @@ function geos(kind) {
   if (k.eyesUp) both(s => [[sph, k.c, [s * .2, .62, .1], .16]]);
 
   const foot = sn === 'beak' ? '#ffa928' : k.wool || k.mane ? dark : k.b;
-  const arm = [[sph, limb, [0, -.19, 0], [.125, .25, .125]], [sph, k.wool || k.mane ? dark : k.b, [0, -.39, .01], [.125, .1, .13]]];
+  const arm = armParts(limb, k.wool || k.mane ? dark : k.b, kind);
   const leg = [[sph, limb, [0, -.17, 0], [.16, .25, .16]], [sph, foot, [0, -.355, .07], [.17, .08, .23]]];
   const tail = [];
   if (k.tail === 'puff' || k.wool) tail.push([low, k.b, [0, .12, -.38], .17]);
@@ -128,7 +144,7 @@ function geos(kind) {
   const eyes = bake([-1, 1].map((s, i) => [hi, k.iris || '#fff', [s * ex, 0, 0], [.162 * f.e[i], .17 * f.e[i], .125]])), hp = hi.attributes.position, ep = []; for (const s of [0, 1]) for (let q = 0; q < hp.count; q++) ep.push(hp.getX(q), hp.getY(q), hp.getZ(q), s); eyes.setAttribute('ep', new T.Float32BufferAttribute(ep, 4));
   let lips = null, at = sn === 'cat' ? [0, .1, .375] : [0, .085, .405]; const L = LIPS[sn];
   if (L) { const [o, r, y, , w] = L; lips = hiFront.clone(); const p = lips.attributes.position; for (let q = 0; q < p.count; q++) lips.attributes.uv.setXY(q, (p.getX(q) * r[0]) / (2 * w) + .5, (o[1] + p.getY(q) * r[1] - y) / (2 * w) + .5); lips.scale(...r).translate(...o); const u = f.t ? f.t[0] : 0; at = [0, y, o[2] + r[2] * Math.sqrt(Math.max(0, 1 - (u / r[0]) ** 2 - ((y - o[1]) / r[1]) ** 2)) - .012]; }
-  const tg = f.t && [[sph, '#ff6d8f', [0, -f.t[1] * .5, .012], [.05 + f.t[1] * .1, f.t[1] * .58, .026]], [sph, '#e24a70', [0, -f.t[1] * .42, .034], [.009, f.t[1] * .36, .008]]];
+  const tg = f.t && [[tongueGeo(f.t[1] * .66, .05 + f.t[1] * .06), '#ff7391', [0, 0, 0], 1]];
   return cache[kind] = { torso: bake(torso), head: bake(head), arm: bake(arm), leg: bake(leg), tail: tail.length ? bake(tail) : null, eyes, lips, at, lipsMat: lips && new T.MeshPhongMaterial({ map: lipsTex(sn, L), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, specular: '#000' }), tongue: tg && bake(tg), ex, ey, ez };
 }
 
@@ -182,7 +198,7 @@ export class Animal {
     this.head = grp(this.torso, 0, .7, 0); this.head.scale.set(1.36, 1.27, 1.3); mesh(g.head, this.head); { const c = new T.Mesh(cheekGeo, cheekMat[KINDS[kind].mask ? 1 : 0]); c.position.y = .28; this.head.add(c); }
     this.eyes = mesh(g.eyes, this.head); this.eyes.position.set(0, g.ey, g.ez); this.eyes.material = eyeMat(); this.eu = this.eyes.material.userData.u;
     if (g.lips) { const l = new T.Mesh(g.lips, g.lipsMat); l.renderOrder = 1; this.head.add(l); }
-    if (g.tongue) { this.tongue = grp(this.head, g.at[0] + this.f.t[0], g.at[1], g.at[2]); mesh(g.tongue, this.tongue).castShadow = false; }
+    if (g.tongue) { this.tongue = grp(this.head, g.at[0] + this.f.t[0], g.at[1], g.at[2]); mesh(g.tongue, this.tongue).castShadow = false; } this.out = false; this.tg = 0; // out: 평소에도 혀를 내미는 아이인지
     this.ey = g.ey; this.ex = g.ex; this.shades = new T.Mesh(shadesGeo, plainMat); this.shades.position.set(0, g.ey, g.ez + .24); this.shades.visible = false; this.head.add(this.shades);
     this.armL = grp(this.torso, .42, .5, 0); mesh(g.arm, this.armL);
     this.armR = grp(this.torso, -.42, .5, 0); mesh(g.arm, this.armR);
@@ -200,7 +216,7 @@ export class Animal {
     this.blink = 0; this.lid = 1;
   }
   // mode: four(네발) sleep stand walk dance bow jump tremble. raise: 오른손 들기 0~1
-  update(dt, t, beat, { mode = 'stand', speed = 0, raise = 0, drunk = 0, since = 0, wild = 1, style = 0 } = {}) {
+  update(dt, t, beat, { mode = 'stand', speed = 0, raise = 0, drunk = 0, since = 0, wild = 1, style = 0, crazy = false } = {}) {
     const q = Object.fromEntries(FIELDS.map(f => [f, 0])), s = this.seed * 10;
     let k = 12, lid = 1, pop = 1, still = false;
     if (mode === 'four' || mode === 'tremble') {
@@ -278,7 +294,9 @@ export class Animal {
     const wild2 = (mode === 'dance' || mode === 'club' && style) && !still, j = wild2 ? .045 : .012;
     const tw = mode === 'dance' ? (beat + s * 3.7) % 12 : 99; this.eu.gl.value = tw < 3 ? Math.abs(S(tw * PI)) : 0; // 신날 때만 잠깐 반짝
     { const lk = S(t * .7 + s) * j, lv = C(t * .9 + s) * j, G = i => { const v = t * (13 + i * 2.5) * (i ? -1 : 1) + s; return wild2 ? [C(v) * .34, S(v) * .34] : [(F.g[i * 2] + lk) * 6, (F.g[i * 2 + 1] + lv) * 6]; }; this.eu.gz.value.set(...G(0), ...G(1)); } // 두 눈이 따로 논다. 춤출 땐 서로 반대로 빙글빙글
-    if (this.tongue) { this.tongue.rotation.set(party ? -.35 - Math.abs(S(beat * PI)) * .8 : -.32, 0, party ? S(beat * PI + s) * .9 : F.t[2] + S(t * 2.2 + s) * .1); this.tongue.scale.y = party ? 1.35 : 1; }
+    if (this.tongue) { 
+      const o = crazy || this.out; this.tg += ((o ? 1 : 0) - this.tg) * Math.min(1, dt * 9); this.tongue.visible = this.tg > .04;
+      this.tongue.rotation.set(crazy ? -.1 - Math.abs(S(beat * PI)) * .55 : -.03, 0, crazy ? S(beat * PI + s) * .55 : F.t[2] * .4 + S(t * 2.2 + s) * .05); this.tongue.scale.set(.6 + this.tg * .4, this.tg * (crazy ? 1.3 : 1), .5 + this.tg * .5); }
     const sh = 1 - Math.min(.6, p.y * .5); this.shadow.scale.setScalar(sh);
   }
 }

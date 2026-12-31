@@ -1,6 +1,6 @@
 // 오락: 클럽의 디디알·다트, 먹자골목의 펀치 기계·돌림판 경매. 점수를 내면 엽전을 벌고, 엽전으로 경매에 입찰한다
 import * as T from './vendor/three.module.min.js';
-import { bake, G, plainMat } from './animals.js';
+import { bake, G, plainMat } from './animals.js?v=10';
 const { sph, cyl, box, cone } = G, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INK = '#2b1226', RED = '#d9261c', SUN = '#ffd21f', TEAL = '#0c7d74', CREAM = '#fff3d6';
 export const GLYPHS = '디알다트펀치돌림판경매금붕어빵허리칼퇴로또소화기면제권부적해장때려';
@@ -31,8 +31,8 @@ function arrow(x, cx, cy, s, k, fill, line) { x.save(); x.translate(cx, cy); x.r
 
 export class Arcade {
   constructor(scene, o) { // o: sfx, now, BEAT, onScore, onOpen, onClose, onAct
-    Object.assign(this, o); this.on = null; this.bagV = this.bagA = 0; this.top = {}; this.el = document.getElementById('game'); this.cv = document.getElementById('gCv'); this.x = this.cv.getContext('2d');
-    const $ = id => document.getElementById(id); this.ui = { title: $('gTitle'), top: $('gTop'), msg: $('gMsg'), pad: $('gPad'), hit: $('gHit') };
+    Object.assign(this, o); this.on = null; this.bagV = this.bagA = 0; this.board = Object.fromEntries(BOARD.map(g => [g, new Map()])); this.mine = ''; document.getElementById('gList').onclick = () => this.list(!this.el.classList.contains('rank')); this.el = document.getElementById('game'); this.cv = document.getElementById('gCv'); this.x = this.cv.getContext('2d');
+    const $ = id => document.getElementById(id); this.ui = { title: $('gTitle'), top: $('gTop'), msg: $('gMsg'), rank: $('gRank'), list: $('gList'), pad: $('gPad'), hit: $('gHit') };
     $('gClose').onclick = () => this.close(); this.ui.hit.onclick = () => this.press();
     for (const [k, b] of [...this.ui.pad.children].entries()) b.addEventListener('pointerdown', e => { e.preventDefault(); this.step(k); });
     this.cv.addEventListener('pointerdown', e => { e.preventDefault(); if (this.on !== 'ddr') this.press(); });
@@ -70,11 +70,18 @@ export class Arcade {
   }
   close() { if (!this.on) return; const id = this.on; this.on = null; this.el.hidden = true; document.body.classList.remove('playing'); this.clearDarts(); this.onClose(id); }
   clearDarts() { for (const m of this.stuck) this.dartG.remove(m); this.stuck = []; }
-  best() { const b = this.top[this.on]; this.ui.top.textContent = b ? `오늘 1등 ${b.n} ${b.v}점` : '아직 1등이 없어요'; }
-  record(id, n, v) { if (v > 0 && (!this.top[id] || v > this.top[id].v)) { this.top[id] = { n, v }; if (this.on === id) this.best(); } }
+  // 순위표: 이름 하나에 한 줄. 같은 사람이 더 높은 점수를 내면 그 줄을 덮어쓴다
+  rank(id) { return [...this.board[id]].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); }
+  best() {
+    const r = this.rank(this.on), at = r.findIndex(q => q[0] === this.mine), row = (i, q) => { const l = document.createElement('li'), a = document.createElement('i'), n = document.createElement('b'), v = document.createElement('span'); a.textContent = i + 1; n.textContent = q ? q[0] : ''; v.textContent = q ? q[1] + '점' : ''; l.append(a, n, v); if (!q) l.className = 'none'; else if (i === at) l.className = 'mine'; return l; };
+    this.ui.top.textContent = r[0] ? `1등 ${r[0][0]} ${r[0][1]}점` : '아직 1등이 없어요'; this.ui.rank.replaceChildren(...Array.from({ length: 10 }, (_, i) => row(i, r[i])), ...(at > 9 ? [row(at, r[at])] : []));
+  }
+  record(id, n, v) { const b = this.board[id]; if (!n || !(v > (b.get(n) || 0)) || !b.has(n) && b.size >= 60) return false; b.set(n, v); if (this.on === id) this.best(); this.onRecord?.(); return true; }
+  dump(k = 60) { return BOARD.map(g => this.rank(g).slice(0, k)); }
+  list(on) { this.el.classList.toggle('rank', on); this.ui.list.textContent = on ? '게임' : '순위'; }
   hint(s) { this.ui.msg.textContent = s; }
   reset() {
-    this.round = (this.round || 0) + 1; this.best(); this.over = false; const fine = matchMedia('(pointer:fine)').matches, h = this.ui.hit;
+    this.round = (this.round || 0) + 1; this.list(false); this.best(); this.over = false; const fine = matchMedia('(pointer:fine)').matches, h = this.ui.hit;
     if (this.on === 'ddr') {
       h.hidden = true; this.ui.pad.hidden = false; const B = this.BEAT, t0 = Math.ceil((this.now() + 2400) / (B * 4)) * B * 4; this.notes = []; let last = -1; this.combo = this.maxCombo = 0; this.sum = 0; this.flash = [0, 0, 0, 0]; this.word = ''; this.wordAt = 0;
       const add = b => { let k; do k = Math.floor(Math.random() * 4); while (k === last && Math.random() < .7); last = k; this.notes.push({ t: t0 + b * B, k, s: 0 }); return k; };
@@ -101,7 +108,8 @@ export class Arcade {
     if (!n) return; const d = Math.abs(n.t - t); n.s = d < 75 ? 2 : 1; this.sum += n.s === 2 ? 1 : .6; this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo); this.say(n.s === 2 ? '완벽' : '좋아'); this.sfx.step(n.s, k);
   }
   say(w) { this.word = w; this.wordAt = performance.now(); }
-  finish(v, coins, w = '') { this.over = true; this.overAt = performance.now(); this.ui.pad.hidden = true; this.ui.hit.hidden = false; this.ui.hit.textContent = '한 판 더'; this.sfx.coin(); this.hint(`${w ? w + '. ' : ''}${v}점, 엽전 ${coins}냥 벌었어요`); this.onScore(this.on, v, coins); }
+  finish(v, coins, w = '') { this.over = true; this.overAt = performance.now(); this.ui.pad.hidden = true; this.ui.hit.hidden = false; this.ui.hit.textContent = '한 판 더'; this.sfx.coin(); const old = this.board[this.on].get(this.mine) || 0; this.onScore(this.on, v, coins); const at = this.rank(this.on).findIndex(q => q[0] === this.mine) + 1;
+    this.hint(`${w ? w + '. ' : ''}${v}점${v > old && at ? `으로 ${at}위!` : old ? `, 내 최고는 ${old}점.` : '.'} 엽전 ${coins}냥 벌었어요`); this.list(true); }
   // 돌림판: 시작 시각만 같으면 모두에게 같은 칸에서 멈춘다. 칸이 넘어갈 때 true
   wheel(a, ms) {
     if (a.id !== this.spinId) { this.spinId = a.id; this.spinFrom = this.disc.rotation.z % (PI * 2); }
