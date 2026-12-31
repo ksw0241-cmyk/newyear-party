@@ -184,3 +184,31 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 #log{top:calc(152px + var(--st))}@media(max-width:640px){#log{top:calc(142px + var(--st))}#purse{font-size:21px;margin-top:5px}#purseTo{font-size:16px}}
 /* 풍선 다트 */
 #game.balloon #gCv{cursor:none;touch-action:none}@media(max-width:640px){#game.balloon #gCv{height:min(290px,43vh)}}
+
+/* ── 소리 크기 ── */
+#vol{position:fixed;z-index:12;width:min(300px,calc(100vw - 24px));background:var(--ink);padding:14px 16px 16px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;font:20px var(--sign);pointer-events:auto}
+#vol[hidden],.playing #vol,#vIos[hidden]{display:none}#vol label{white-space:nowrap}
+#vol input{-webkit-appearance:none;appearance:none;width:100%;height:46px;min-height:0;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
+#vol input::-webkit-slider-runnable-track{height:10px;background:linear-gradient(90deg,var(--sun) var(--v,70%),#6d4a63 0)}
+#vol input::-moz-range-track{height:10px;background:linear-gradient(90deg,var(--sun) var(--v,70%),#6d4a63 0)}
+#vol input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:34px;margin-top:-12px;background:var(--fg);border:0;border-radius:0}
+#vol input::-moz-range-thumb{width:20px;height:34px;background:var(--fg);border:0;border-radius:0}
+#vol p{grid-column:1/-1;margin:0;font-size:16px;line-height:1.35}#vol button{grid-column:1/-1;font-size:19px;min-height:46px;background:var(--hot)}
+
+/* ── 셀카 ── */
+#emotes [data-e=selfie]{background:#1f5fd0;transform:rotate(5deg)}
+.snapping #acts,.snapping #chat,.snapping #stick,.snapping #log,.snapping #tools,.snapping #tags,.snapping #vol,.snapping #clock{display:none!important}
+#snap{position:absolute;inset:0;z-index:14;overflow:hidden;font-family:var(--sign);pointer-events:none}#snap[hidden]{display:none}
+#snapBox{position:absolute;box-shadow:0 0 0 200vmax rgba(43,18,38,.62);outline:5px solid var(--fg);display:grid;place-items:center}
+#snapN{font:400 150px/1 "Black Han Sans",var(--sign);color:var(--sun);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;align-self:start;margin-top:10px}
+#snapWho{position:absolute;left:0;right:0;top:calc(14px + var(--st));margin:0;text-align:center;font-size:27px}
+#snapNo{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);pointer-events:auto;font-size:20px;min-height:48px;padding:0 20px}
+#photo{width:min(560px,calc(100vw - 24px));background:var(--ink);padding:16px;text-align:center}#photo img{display:block;margin:0 auto;max-width:100%;max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#photo p{margin:10px 0 0;font:18px var(--sign)}#photo p[hidden]{display:none}#photo .row{margin-top:12px;justify-content:center}#photo .row button{font-size:20px}
+
+/* ── 캐릭터 바꾸기 ── */
+#emotes [data-e=wear]{background:#7a2fa8;transform:rotate(-4deg)}
+#wear{width:min(460px,calc(100vw - 24px));background:var(--sun);color:var(--ink);padding:20px 18px;box-shadow:9px 9px 0 rgba(30,8,28,.55)}#wear h2{margin:0}#wear p{margin:4px 0 14px;font:18px/1.35 var(--sign)}
+#wearList{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-bottom:12px}#wearList button{background:none;color:var(--ink);padding:0;min-height:0;font:17px/1.2 var(--sign);display:flex;flex-direction:column;align-items:center;gap:4px;white-space:normal}
+#wearList canvas{width:min(74px,17vw);height:min(74px,17vw);background:#fff;border-radius:50%}#wearList [aria-pressed=true] canvas{box-shadow:0 0 0 4px var(--hot)}#wearList .lock canvas{filter:grayscale(1) brightness(.55)}
+@media(max-height:560px){#wearList{grid-template-columns:repeat(7,1fr)}#wearList canvas{width:46px;height:46px}}

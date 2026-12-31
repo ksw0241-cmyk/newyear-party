@@ -1,28 +1,30 @@
 // 소리는 전부 코드로 합성한다. 음원 파일 없음.
-let ctx, master, noiseBuf, muted = false, nextStep = 0, lastWhistle = 0;
+let ctx, master, mus, fx, out, level = { mus: 1, fx: 1 }, noiseBuf, muted = false, nextStep = 0, lastWhistle = 0;
 export const BPM = 152, BEAT = 60000 / BPM;
 export function start() {
   if (ctx) { ctx.resume(); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
   master = ctx.createGain(); master.gain.value = muted ? 0 : .8; master.connect(comp);
+  mus = ctx.createGain(); fx = ctx.createGain(); mus.gain.value = level.mus; fx.gain.value = level.fx; mus.connect(master); fx.connect(master); out = fx; // 음악과 효과음은 따로 줄인다
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export function resume() { ctx?.resume(); }
+export function setLevel(k, v) { level[k] = v; if (ctx) (k === 'mus' ? mus : fx).gain.setTargetAtTime(v, ctx.currentTime, .03); }
 export function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .03); }
 function tone(f, at, dur, vol, type = 'sine', to = null, vib = 0) {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
   o.frequency.setValueAtTime(f, at); if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
   if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6.5; lg.gain.value = f * vib; l.connect(lg).connect(o.frequency); l.start(at); l.stop(at + dur); }
   g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .008); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-  o.connect(g).connect(master); o.start(at); o.stop(at + dur + .02);
+  o.connect(g).connect(out); o.start(at); o.stop(at + dur + .02);
 }
 function noise(at, dur, vol, freq, type = 'lowpass', to = null) {
   const s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, at);
   if (to) f.frequency.exponentialRampToValueAtTime(to, at + dur);
   const g = ctx.createGain(); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
-  s.connect(f).connect(g).connect(master); s.start(at, Math.random()); s.stop(at + dur + .02);
+  s.connect(f).connect(g).connect(out); s.start(at, Math.random()); s.stop(at + dur + .02);
 }
 const now = () => ctx.currentTime + .005, on = f => (...a) => { if (ctx && ctx.state === 'running' && !muted) f(...a); };
 export const sfx = {
@@ -32,7 +34,7 @@ export const sfx = {
   // 삐융: 떨면서 치솟았다가 뚝 떨어지는 휘파람 소리. 가끔 두 번 연달아
   whistle: on((v = 1, pan = 0) => {
     const t0 = now(); if (t0 - lastWhistle < (v >= 1 ? .05 : .16)) return; lastWhistle = t0;
-    const kind = Math.random(), n = v < 1 && kind < .3 ? 2 : 1, dur = v >= 1 ? .95 : n > 1 ? .3 : .45 + Math.random() * .3, top = 2100 + Math.random() * 1100, p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); p.connect(master);
+    const kind = Math.random(), n = v < 1 && kind < .3 ? 2 : 1, dur = v >= 1 ? .95 : n > 1 ? .3 : .45 + Math.random() * .3, top = 2100 + Math.random() * 1100, p = ctx.createStereoPanner(); p.pan.value = Math.max(-.8, Math.min(.8, pan)); p.connect(fx);
     for (let i = 0; i < n; i++) {
       const t = t0 + i * (dur + .05), o = ctx.createOscillator(), o2 = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), g2 = ctx.createGain();
       for (const [x, m] of [[o, 1], [o2, 2.01]]) { x.frequency.setValueAtTime(top * .42 * m, t); x.frequency.exponentialRampToValueAtTime(top * m, t + dur * .45); x.frequency.exponentialRampToValueAtTime(top * .22 * m, t + dur); lg.connect(x.frequency); x.start(t); x.stop(t + dur + .03); }
@@ -54,6 +56,7 @@ export const sfx = {
   coin: on(() => { const t = now(); tone(988, t, .1, .14, 'square'); tone(1319, t + .09, .35, .14, 'square'); }),
   clack: on(() => noise(now(), .025, .3, 2600, 'bandpass')),
   gavel: on(() => { const t = now(); for (const d of [0, .22, .44]) { tone(310, t + d, .09, .35, 'triangle', 160); noise(t + d, .05, .35, 1200); } }),
+  shutter: on(() => { const t = now(); noise(t, .035, .5, 2600, 'highpass'); noise(t + .09, .05, .4, 1500, 'bandpass'); tone(1900, t, .03, .12, 'square'); }),
   pop: on(() => tone(620, now(), .08, .12, 'sine', 980)),
   lantern: on(() => { const t = now(); [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .11, .6, .12, 'triangle')); }),
   baa: on(() => { const t = now(); tone(330, t, .85, .16, 'sawtooth', 262, .07); tone(660, t, .7, .05, 'square', 500, .08); }),
@@ -70,17 +73,17 @@ const HA = [79, 0, 79, 0, 83, 0, 0, 81, 0, 79, 0, 76, 0, 0, 74, 0], HB = [76, 0,
 const HOOK = [HA, HB, HC, HD, HA, HB, HC, HE];                             // 흥얼거리는 멜로디
 let drive, shoutBus;
 function bus() {
-  drive = ctx.createWaveShaper(); const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 512 - 1) * 3.2) * .8; drive.curve = c; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; drive.connect(lp).connect(master);
-  shoutBus = ctx.createGain(); for (const [f, q, v] of [[620, 5, 1], [1150, 7, .8], [2500, 8, .35]]) { const b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = v; shoutBus.connect(b).connect(g).connect(master); }
+  drive = ctx.createWaveShaper(); const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 512 - 1) * 3.2) * .8; drive.curve = c; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; drive.connect(lp).connect(mus);
+  shoutBus = ctx.createGain(); for (const [f, q, v] of [[620, 5, 1], [1150, 7, .8], [2500, 8, .35]]) { const b = ctx.createBiquadFilter(), g = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = v; shoutBus.connect(b).connect(g).connect(mus); }
 }
 function sub808(m, at, dur, vol) { const o = ctx.createOscillator(), g = ctx.createGain(), f = hz(m); o.frequency.setValueAtTime(f * 3.4, at); o.frequency.exponentialRampToValueAtTime(f, at + .07); g.gain.setValueAtTime(vol, at); g.gain.setValueAtTime(vol, at + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, at + dur); o.connect(g).connect(drive); o.start(at); o.stop(at + dur + .02); }
-function horn(m, at, dur, vol) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(400, at); f.frequency.linearRampToValueAtTime(2600, at + .04); f.frequency.exponentialRampToValueAtTime(500, at + dur); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + dur); f.connect(g).connect(master); for (const [k, d] of [[0, -7], [0, 8], [-12, 0], [7, 4]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m + k); o.detune.value = d; o.connect(f); o.start(at); o.stop(at + dur + .02); } }
+function horn(m, at, dur, vol) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(400, at); f.frequency.linearRampToValueAtTime(2600, at + .04); f.frequency.exponentialRampToValueAtTime(500, at + dur); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + dur); f.connect(g).connect(mus); for (const [k, d] of [[0, -7], [0, 8], [-12, 0], [7, 4]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m + k); o.detune.value = d; o.connect(f); o.start(at); o.stop(at + dur + .02); } }
 function shout(at, vol, up) { for (const f of [123.5, 147, 196]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (up ? .84 : 1.1), at); o.frequency.exponentialRampToValueAtTime(f * (up ? 1 : .8), at + (up ? .05 : .2)); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.exponentialRampToValueAtTime(.0001, at + .22); o.connect(g).connect(shoutBus); o.start(at); o.stop(at + .25); } } // 떼창 "헤이"
 export function music(ms, party, off) { // ms: 모두가 공유하는 시각 → 음악도 같은 박자
   if (!ctx || ctx.state !== 'running' || muted || off) { nextStep = 0; return; }
   if (!drive) bus();
   const q = BEAT / 4, cur = Math.floor(ms / q);
-  if (nextStep < cur || nextStep > cur + 10) nextStep = cur + 1;
+  if (nextStep < cur || nextStep > cur + 10) nextStep = cur + 1; out = mus;
   while (nextStep * q < ms + 160) {
     const s = nextStep % 16, bar = Math.floor(nextStep / 16) % 8, part = Math.floor(nextStep / 128) % 4, sec = q / 1000, root = ROOT[bar];
     const at = ctx.currentTime + Math.max(0, nextStep * q - ms) / 1000 + (s % 2 ? sec * .2 : 0), v = party ? 1 : .5; // 홀수 칸을 살짝 늦춰 그루브를 준다
@@ -104,4 +107,5 @@ export function music(ms, party, off) { // ms: 모두가 공유하는 시각 →
     }
     nextStep++;
   }
+  out = fx;
 }

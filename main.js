@@ -4,12 +4,12 @@ import { FOODS, FOOD_IDS, foodGeo, confine, PLAZA, SH } from './food.js?v=13';
 import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js?v=13';
 import { Post, capture } from './post.js';
 import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=13';
-import * as audio from './audio.js?v=13';
+import * as audio from './audio.js?v=15';
 import { Arcade, GAMES, ITEMS, COIN, BOARD, GLYPHS } from './games.js?v=13';
 import { connect } from './net.js';
 import { SEER, HELLO, AFTER, tell, buildSeer } from './fortune.js?v=13';
 import { PRIZE, buildPrize } from './prize.js?v=13';
-import { Jukebox, videoId } from './youtube.js?v=9';
+import { Jukebox, videoId } from './youtube.js?v=10';
 
 const $ = id => document.getElementById(id), sfx = audio.sfx, PI = Math.PI;
 const MIDNIGHT = Date.parse('2027-01-01T00:00:00+09:00');
@@ -123,7 +123,7 @@ class Person {
     const since = (performance.now() - this.eAt) / 1000, away = !this.me && performance.now() - this.seen > 12000;
     if (this.emote === 'bow' && since > 2.3 || this.emote === 'jump' && since > .6 || this.emote === 'toast' && since > 1.6) this.emote = '';
     const mode = this.fly >= 0 ? 'jump' : this.emote === 'bow' || this.emote === 'jump' ? this.emote : this.moving ? 'walk' : away ? 'sleep' : party || this.dancing ? 'dance' : inClub(this) ? 'club' : 'stand';
-    const want = this.held === 'spark' ? .95 : this.emote === 'toast' ? 1 : this.held ? .72 : 0; this.raise += (want - this.raise) * Math.min(1, dt * 10); this.drunk = Math.max(0, this.drunk - dt / 70);
+    const want = this.pose > performance.now() || this.held === 'spark' ? .95 : this.emote === 'toast' ? 1 : this.held ? .72 : 0; this.raise += (want - this.raise) * Math.min(1, dt * 10); this.drunk = Math.max(0, this.drunk - dt / 70);
     this.a.root.position.set(this.x, 0, this.z); this.a.root.rotation.y = this.r; lift(this, dt);
     this.a.update(dt, t, beat, { mode, style: Math.floor(beat / 16) % 2, raise: this.raise, drunk: this.drunk, since: this.fly >= 0 ? .3 : since, crazy: party }); this.y = ride(this, dt);
     if (this.held && this.held !== 'spark') { // 팔을 흔들어도 잔은 늘 똑바로. 건배할 때만 기울여 마신다
@@ -141,7 +141,7 @@ class Person {
   }
   become(kind) { // 자리와 손에 든 것은 그대로 두고 몸만 바꾼다
     const old = this.a; this.kind = kind; this.a = new Animal(kind, { scarf: this.scarf, seed: this.scarf / 360 }); scene.add(this.a.root); for (const m of Object.values(this.items)) this.a.hand.add(m); scene.remove(old.root);
-    spray(this.x, 1.5, this.z, 70, new T.Color('#ff4a30')); spray(this.x, 2.6, this.z, 50); if (kind === 'redsheep') { this.do('jump'); this.tag.say('음메에에에!', 4000); log('', `${this.name} 님이 붉은 양으로 변신했어요`, true); }
+    spray(this.x, 1.5, this.z, 70, new T.Color('#ff4a30')); spray(this.x, 2.6, this.z, 50); if (kind === 'redsheep' && !this.wasRed) { this.wasRed = true; this.do('jump'); this.tag.say('음메에에에!', 4000); log('', `${this.name} 님이 붉은 양으로 변신했어요`, true); }
   }
   own(k) { if (k === this.item) return; this.item = k; this.tag.em?.remove(); if (ITEMS[k] && !COIN[k]) { this.tag.em = document.createElement('em'); this.tag.em.textContent = ITEMS[k] + ' 주인'; this.tag.b.before(this.tag.em); } }
   gone() { scene.remove(this.a.root); this.tag.remove(); }
@@ -212,6 +212,7 @@ function onMessage(m) {
   if (m.t === 'e' && ['bow', 'jump'].includes(m.e)) p.do(m.e);
   if (m.t === 'e' && m.e === 'rocket' && now() >= MIDNIGHT) ignite(p);
   if (m.t === 'g' && BOARD.includes(m.g)) scored(p, m.g, Math.round(num(m.v, 0, 1000)));
+  if (m.t === 'e' && m.e === 'selfie') joinSelfie(p, m);
   if (m.t === 'k') doToast(p);
   if (m.t === 'f') fw.launch(num(m.x, -50, 60), num(m.z, -40, 130), num(m.tx, -30, 30), num(m.ty, 8, 20, 12), -9, /^(t:.{1,4}|peony|ring|willow|heart|giant|comet|crackle)$/.test(m.k) ? m.k : 'peony', false, 3.2, true);
   if (m.t === 'l') { const x = str(m.x, 44); if (x) { addWish(x, p.name, p.x, p.z, num(m.s, 0, 1), false); log(p.name, '풍등: ' + x); sfx.lantern(); } }
@@ -292,7 +293,7 @@ $('nick').value = store.get('ny-name') || '';
 // 고르기 칸에 넣을 동물 얼굴을 게임 속 모델 그대로 찍는다
 const faces = (() => {
   const N = 144, rt = new T.WebGLRenderTarget(N, N, { samples: 4 }), s = new T.Scene(), c = new T.PerspectiveCamera(18.5, 1, .1, 30), px = new Uint8Array(N * N * 4), out = {}, key = new T.DirectionalLight('#fff4e0', 2.6); key.position.set(-2, 4, 5); s.add(key, new T.HemisphereLight('#ffffff', '#c08a70', 2));
-  for (const k of CHOICES) {
+  for (const k of [...PLAYABLE, 'redsheep']) {
     const a = new Animal(k, { seed: .3 }); a.root.rotation.y = .22; a.update(.016, 0, 0, { mode: 'stand' }); s.add(a.root); c.position.set(0, 1.5 + .1, 5.2); c.lookAt(0, 1.62, 0);
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); s.remove(a.root);
     const v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d'), im = g.createImageData(N, N);
@@ -319,7 +320,7 @@ setInterval(() => { if (document.hidden) pushState(true); }, 3000); // 다른 �
 setInterval(() => { if (me && Math.random() < .5) sendRank(); }, 15000); // 순위표는 가끔 서로 맞춰서 모두 같은 표를 본다
 
 // ── 조작
-const keys = {}, typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('lantern').open || $('music').open || $('fortune').open || !!arcade.on;
+const keys = {}, typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('lantern').open || $('music').open || $('fortune').open || $('photo').open || $('wear').open || !!arcade.on;
 addEventListener('keydown', e => { if (!me) return; if (typing()) { if (e.key === 'Escape') document.activeElement.blur(); return; } if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { $('msg').focus(); e.preventDefault(); return; } keys[e.code] = true; if (e.repeat) return; if (e.code === 'Space') { document.activeElement?.blur?.(); emote('jump'); e.preventDefault(); } if (e.code === 'KeyE') $('btnUse').hidden || $('btnUse').click(); if (e.code === 'KeyF') $('btnItem').hidden || $('btnItem').click(); });
 addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let tap = null, yaw = 0, pitch = 0, joy = [0, 0], drag = null, zoom = 1, pinch = 0; const fingers = new Map(), setZoom = z => { zoom = clamp(z, .55, 2.4); };
@@ -329,12 +330,21 @@ $('gl').addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) fin
 for (const n of ['pointerup', 'pointercancel']) $('gl').addEventListener(n, e => { fingers.delete(e.pointerId); pinch = 0; drag = null; if (n === 'pointerup' && tap && performance.now() - tap.t < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12 && !arcade.on && horseHit(e)) thank(); tap = null; });
 { const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const r = s.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 46, y = (e.clientY - r.top - r.height / 2) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy = [x, y]; k.style.transform = `translate(${x * 38}px,${y * 38}px)`; };
   s.addEventListener('pointerdown', e => { id = e.pointerId; s.setPointerCapture(id); mv(e); }); s.addEventListener('pointermove', e => e.pointerId === id && mv(e)); for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, () => { id = null; joy = [0, 0]; k.style.transform = ''; }); }
-function emote(e) { if (e === 'rocket') { if (now() >= target() && ignite(me, 1) && !rehearsal) send('e', { e }); return; } if (e === 'dance') { me.dancing = !me.dancing; pushState(true); } else if (!me.emote) { me.do(e); send('e', { e }); if (e === 'bow') sfx.pop(); } }
+function emote(e) { if (e === 'selfie') { startSelfie(); return; } if (e === 'wear') { openWear(); return; } if (e === 'rocket') { if (now() >= target() && ignite(me, 1) && !rehearsal) send('e', { e }); return; } if (e === 'dance') { me.dancing = !me.dancing; pushState(true); } else if (!me.emote) { me.do(e); send('e', { e }); if (e === 'bow') sfx.pop(); } }
 for (const b of $('emotes').children) b.onclick = () => emote(b.dataset.e);
 const speak = x => { me.tag.say(x); log(me.name, x); remember(me.name, x); send('c', { x }); sfx.pop(); };
 $('chat').onsubmit = e => { e.preventDefault(); const x = str($('msg').value, 80); if (!x) return; $('msg').value = ''; speak(x); if (matchMedia('(pointer:fine)').matches) $('msg').blur(); };
 $('btnLuck').onclick = () => { $('msg').value = pick(LUCK); };
-$('btnSound').onclick = () => { const b = $('btnSound'), m = b.classList.toggle('off'); audio.setMuted(m); juke.mute(m); b.title = m ? '소리 켜기' : '소리 끄기'; b.setAttribute('aria-label', b.title); };
+// 소리: 아이콘을 누르면 음악·효과음 크기 조절이 펼쳐진다. 70이 원래 크기
+const VOL = { mus: $('vMus'), fx: $('vFx') }; let muted = false;
+const showVol = on => { $('vol').hidden = !on; $('btnSound').setAttribute('aria-expanded', on); if (on) { const r = $('tools').getBoundingClientRect(); $('vol').style.top = r.bottom + 6 + 'px'; $('vol').style.right = innerWidth - r.right + 'px'; } };
+const mute = m => { muted = m; audio.setMuted(m); juke.mute(m); $('btnSound').classList.toggle('off', m); $('vMute').textContent = m ? '소리 켜기' : '전부 끄기'; };
+function setVol(k, v) { VOL[k].value = v; VOL[k].style.setProperty('--v', v + '%'); audio.setLevel(k, v / 70); if (k === 'mus') juke.setLevel(v / 70); }
+for (const k of ['mus', 'fx']) { const old = parseInt(store.get('ny-vol-' + k), 10); setVol(k, old >= 0 && old <= 100 ? old : 70); VOL[k].oninput = () => { if (muted) mute(false); setVol(k, +VOL[k].value); store.set('ny-vol-' + k, VOL[k].value); }; VOL[k].onpointerup = () => VOL[k].blur(); }
+VOL.fx.onchange = () => sfx.pop();
+$('btnSound').onclick = () => { $('btnSound').blur(); showVol($('vol').hidden); }; $('vMute').onclick = () => { $('vMute').blur(); mute(!muted); };
+$('vIos').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+addEventListener('pointerdown', e => { if (!$('vol').hidden && !e.target.closest?.('#vol,#btnSound')) showVol(false); }, true); addEventListener('resize', () => showVol(false));
 $('btnPeople').onclick = () => toast((links ? '' : '연결 중이에요. ') + '지금 있는 사람: ' + [me.name, ...[...people.values()].map(p => p.name)].join(', '));
 $('btnInvite').onclick = async () => { const url = inviteUrl(); if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: '광란의 카운트다운', text: '자정에 같이 카운트다운하자', url }); return; } catch (e) { if (e.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(url); toast('초대 링크를 복사했어요. 친구에게 붙여넣으세요.'); } catch { toast('주소창의 링크를 복사해서 보내주세요.'); } };
 $('btnPreview').onclick = () => { if (!isHost || rehearsal || MIDNIGHT - now() < 90000) return; rehearsal = now() + 12000; arcade.close(); toast('12초 뒤 자정이에요. 미리보기 버튼은 나한테만 보여요.'); };
@@ -355,6 +365,52 @@ $('btnUse').onclick = () => {
 $('btnItem').onclick = () => { if (me.held && me.held !== 'spark') { if (!me.emote && me.sips > 0) { send('k'); doToast(me); } } else if (me.held === 'spark') { me.hold(''); pushState(true); } };
 $('wishRandom').onclick = () => { $('wish').value = pick(LUCK); }; $('wishCancel').onclick = () => $('lantern').close();
 $('wishGo').onclick = e => { e.preventDefault(); const x = str($('wish').value, 44); if (!x) { $('wish').focus(); return; } if (!pay(soon() ? 0 : COST.lantern)) { $('lantern').close(); return; } const s = +Math.random().toFixed(3); addWish(x, me.name, me.x, me.z, s, false); log(me.name, '풍등: ' + x); send('l', { x, s }); sfx.lantern(); $('wish').value = ''; $('lantern').close(); };
+
+// ── 캐릭터 바꾸기: 언제든 공짜. 붉은 양은 300냥을 모은 사람만, 한 번 얻으면 계속 갈아입을 수 있다
+let woreAt = -9e9; const wearBtns = [...PLAYABLE, 'redsheep'].map(k => { const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'); b.type = 'button'; c.width = faces[k].width; c.height = faces[k].height; c.getContext('2d').drawImage(faces[k], 0, 0); b.dataset.k = k; b.append(c, n); $('wearList').append(b);
+  b.onclick = () => { if (k === 'redsheep' && !red) { $('wearSay').textContent = `붉은 양은 ${GOAL}냥을 모으면 열려요. ${Math.max(0, GOAL - coins)}냥 남았어요`; return; } $('wear').close(); if (k === me.kind || me.fly >= 0) return; woreAt = performance.now(); store.set('ny-kind', k); me.become(k); me.tag.say(k === 'redsheep' ? '음메에에에!' : `나 이제 ${KINDS[k].name}`, 2600); sfx.lantern(); if (k === 'redsheep') sfx.baa(); pushState(true); }; return b; });
+function openWear() { if (snap || arcade.on || me.fly >= 0 || performance.now() - woreAt < 1200) return; joy = [0, 0]; for (const k in keys) keys[k] = false; $('wearSay').textContent = '누르면 바로 바뀌어요'; for (const b of wearBtns) { const k = b.dataset.k, lock = k === 'redsheep' && !red; b.classList.toggle('lock', lock); b.setAttribute('aria-pressed', k === me.kind); b.lastChild.textContent = lock ? `${KINDS[k].name} (${GOAL}냥)` : KINDS[k].name; } $('wear').showModal(); }
+$('wearClose').onclick = () => $('wear').close(); setInterval(() => { if ($('wear').open && nearMidnight()) $('wear').close(); }, 500);
+
+// ── 셀카: 누른 사람 둘레에 있던 친구들이 자동으로 줄을 서고, 저마다 자기 화면에서 같은 자리를 찍는다. 사진은 각자 기기에만 남는다
+let snap = null, shotUrl = '', shotFile = null, shotLater = false, snapAt = -9e9;
+const nearMidnight = () => { const s = (target() - now()) / 1000; return s > -16 && s < 13; };
+function slotOf(i, n) { if (n < 2) return [0, 0]; return (n === 4 ? [[-1, 0], [1, 0], [-2.15, -1], [2.15, -1]] : [[-1, 0], [1, 0], [0, -1.35], [-2.15, -1], [2.15, -1], [-3.3, -1.9], [3.3, -1.9]])[i] || [0, -2.6]; } // 앞줄 둘 사이와 양옆으로 벌려 세워 아무도 안 가린다. [옆, 앞뒤]
+function openSnap(d, by) { showVol(false); snap = { ...d, at: performance.now() + 3900, n: -1 }; snapAt = performance.now(); document.body.classList.add('snapping'); $('snap').hidden = false; $('snapNo').hidden = false; $('snapWho').textContent = d.w.length > 1 ? `${d.w.length}명이서 같이 찰칵` : '카메라 보세요'; for (const id of d.w) { const p = id === myId ? me : people.get(id); if (p) p.pose = performance.now() + 4300; } }
+function closeSnap() { snap = null; document.body.classList.remove('snapping'); $('snap').hidden = true; if (me) me.pose = 0; }
+function startSelfie() {
+  if (snap || arcade.on || me.fly >= 0 || performance.now() - snapAt < 1500) return; joy = [0, 0];
+  const w = [myId, ...[...people.values()].filter(p => Math.hypot(p.x - me.x, p.z - me.z) < 7.5 && performance.now() - p.seen < 9000).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, 6).map(p => p.id)];
+  const d = { x: +me.x.toFixed(2), z: +me.z.toFixed(2), r: +Math.atan2(Math.sin(yaw), Math.cos(yaw)).toFixed(3), w }; send('e', { e: 'selfie', ...d }); openSnap(d, me.name); sfx.pop();
+}
+function joinSelfie(p, m) {
+  if (!me || !Array.isArray(m.w) || m.w[0] !== m.i) return; const w = m.w.slice(0, 7).filter(i => typeof i === 'string'), d = { x: num(m.x, -50, 60), z: num(m.z, -40, 130), r: num(m.r, -4, 4), w }; p.tag.say('셀카 찍자!', 2600); p.pose = performance.now() + 4300;
+  if (!w.includes(myId) || snap || typing() || me.moving || me.fly >= 0 || Math.hypot(me.x - d.x, me.z - d.z) > 10) return; openSnap(d, p.name); sfx.pop();
+}
+// 화면에서 사진으로 남는 네모
+function snapRect() { const W = innerWidth, H = innerHeight; let w, h; if (W < H) { w = Math.min(W * .9, H * .66 * .75); h = w / .75; } else { h = H * .74; w = Math.min(W * .9, h * 4 / 3); } return { w, h, x: (W - w) / 2, y: (H - h) / 2 }; }
+function runSnap(dt) {
+  if (!snap) return; const left = (snap.at - performance.now()) / 1000, n = Math.ceil(left), i = snap.w.indexOf(myId);
+  if (me.moving || arcade.on) { closeSnap(); return; }
+  const c = Math.cos(snap.r), s = Math.sin(snap.r), [a, b] = slotOf(i, snap.w.length), e = 1 - Math.exp(-7 * dt); me.x += (snap.x + a * c + b * s - me.x) * e; me.z += (snap.z - a * s + b * c - me.z) * e; me.r += Math.atan2(Math.sin(snap.r - me.r), Math.cos(snap.r - me.r)) * e;
+  const R = snapRect(), H = innerHeight, tan = Math.tan(camera.fov * PI / 360), num2 = snap.w.length, wide = num2 < 2 ? 2.6 : num2 < 4 ? 4.4 : num2 < 6 ? 6.3 : 8.6, tallN = num2 < 3 ? 3.5 : 4.3, d = Math.max(tallN / 2 / (tan * R.h / H), wide / 2 / (tan * R.w / H)), hi = me.a.base || 0;
+  _v.set(snap.x + s * d, hi + 1.75 + d * (num2 > 2 ? .3 : .16), snap.z + c * d); confine(_v, PLAZA.r + 4, 13.6, 105 + SH, 8.9, 53.6); cam.lerp(_v, 1 - Math.exp(-6 * dt)); look.lerp(_v.set(snap.x, hi + 1.55, snap.z), 1 - Math.exp(-8 * dt));
+  Object.assign($('snapBox').style, { left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px' });
+  if (n !== snap.n) { snap.n = n; $('snapN').textContent = n > 0 && n < 4 ? n : ''; if (n > 0 && n < 4) sfx.tick(3); }
+}
+function takeSnap() { // 그린 바로 그 순간에 베껴야 한다
+  if (!snap || performance.now() < snap.at) return; const R = snapRect(), gl = $('gl'), k = gl.width / innerWidth, W = innerWidth < innerHeight ? 1080 : 1440, m = 44, w = W - m * 2, h = Math.round(w * R.h / R.w), H = h + m + 190, cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W; cv.height = H;
+  const who = snap.w.map(i => i === myId ? me.name : people.get(i)?.name).filter(Boolean).join(', '), ms = now(), dt = new Date(ms + 9 * 3600e3), to = Math.ceil((target() - ms) / 1000);
+  g.fillStyle = '#fff6ea'; g.fillRect(0, 0, W, H); g.fillStyle = '#2b1226'; g.fillRect(m, m, w, h); g.drawImage(gl, R.x * k, R.y * k, R.w * k, R.h * k, m, m, w, h);
+  let fs = 62; g.fillStyle = '#2b1226'; g.textBaseline = 'middle'; do g.font = `${fs}px "Do Hyeon","Apple SD Gothic Neo",sans-serif`; while (g.measureText(who).width > w && (fs -= 3) > 26); g.fillText(who, m, m + h + 66, w);
+  g.font = '42px "Do Hyeon","Apple SD Gothic Neo",sans-serif'; g.fillStyle = '#d9261c'; g.fillText(to <= 0 ? '새해 복 많이 받으세요' : `2027년까지 ${to >= 3600 ? Math.floor(to / 3600) + '시간 ' : ''}${to >= 60 ? Math.floor(to / 60) % 60 + '분' : to + '초'}`, m, m + h + 134); g.fillStyle = '#2b1226'; g.textAlign = 'right'; g.fillText(dt.toISOString().slice(0, 16).replace(/-/g, '.').replace('T', ' '), W - m, m + h + 134);
+  closeSnap(); sfx.shutter(); $('flash').style.transition = 'none'; $('flash').style.opacity = calm ? .25 : .8; requestAnimationFrame(() => requestAnimationFrame(() => { $('flash').style.transition = ''; $('flash').style.opacity = 0; }));
+  cv.toBlob(b => { if (!b) { toast('사진을 만들지 못했어요. 다시 찍어주세요'); return; } shotFile = new File([b], `newyear-${Math.floor(ms / 1000)}.jpg`, { type: 'image/jpeg' }); shotUrl = cv.toDataURL('image/jpeg', .9); $('phImg').src = shotUrl; if (nearMidnight()) { shotLater = true; toast('찍었어요! 사진은 파티 끝나고 보여줄게요'); } else setTimeout(showPhoto, 500); }, 'image/jpeg', .9);
+}
+function showPhoto() { if (!shotUrl || snap) return; if (nearMidnight() || typing()) { shotLater = true; return; } shotLater = false; for (const k in keys) keys[k] = false; $('photo').showModal(); }
+setInterval(() => { if ($('photo').open && nearMidnight()) { $('photo').close(); shotLater = true; } else if (shotLater && !nearMidnight() && !typing() && !(now() > target() && now() - target() < HOME_AT() * 1000)) showPhoto(); }, 500); // 자정 직전엔 사진을 치우고, 파티가 끝나면 다시 보여준다
+$('snapNo').onclick = closeSnap; $('phClose').onclick = () => $('photo').close(); $('phAgain').onclick = () => { $('photo').close(); startSelfie(); }; $('phHow').hidden = !matchMedia('(pointer:coarse)').matches;
+$('phSave').onclick = async () => { if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [shotFile] })) { try { await navigator.share({ files: [shotFile] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = shotUrl; a.download = shotFile.name; document.body.append(a); a.click(); a.remove(); };
 
 // 새해 점: 카드 세 장 중 하나를 고른다. 첫 점은 공짜, 다시 보면 복채 10냥
 const FEE = 10; let tellN = +store.get('ny-tell-' + code) || 0;
@@ -467,11 +523,12 @@ function frame() {
   } else { const a = Math.sin(t * .12) * .06; cam.set(Math.sin(a) * 16, 3.2, 17); look.set(0, tall ? 1.5 : 5.6, -6); if (preview) preview.root.position.set(tall ? 0 : 1.7, tall ? 4.15 : .3, tall ? 9 : 10); if (!tall && preview) look.x = 0; }
   if (me && arcade.on) { const g = arcade.spot(); cam.lerp(_v.set(...g.cam), 1 - Math.exp(-5 * dt)); look.lerp(_v.set(...g.look), 1 - Math.exp(-6 * dt)); const w = innerWidth, h = innerHeight; tall ? camera.setViewOffset(w, h, 0, h * .3, w, h) : camera.setViewOffset(w, h, -(w >= 1000 && h > 640 ? Math.min(350, w * .27) : Math.min(230, w * .16)), 0, w, h); }
   runGames(dt, t, ms);
+  if (me && snap) { touched = t; runSnap(dt); }
   if (me) world.alley.fade(me, cam, dt);
   camera.position.copy(cam); if (shake > .01) { shake *= Math.exp(-dt * 1.5); camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; } camera.lookAt(look);
   if (fest && !calm) camera.rotateZ(Math.sin(beat * PI) * .008);
   camera.updateMatrixWorld(); fw.update(dt, innerHeight * ratio); lanterns.update(dt, t);
   juke.place(camera, MONITOR);
-  post.render(scene, camera, t);
+  post.render(scene, camera, t); takeSnap();
 }
 frame();
