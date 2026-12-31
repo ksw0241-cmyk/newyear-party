@@ -1,13 +1,13 @@
 import * as T from './vendor/three.module.min.js';
-import { champagne } from './props.js?v=11';
-import { FOODS, FOOD_IDS, foodGeo, confine, PLAZA, SH } from './food.js?v=11';
-import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js?v=11';
+import { champagne } from './props.js?v=12';
+import { FOODS, FOOD_IDS, foodGeo, confine, PLAZA, SH } from './food.js?v=12';
+import { Animal, KINDS, PLAYABLE, bake, G, plainMat } from './animals.js?v=12';
 import { Post, capture } from './post.js';
-import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=11';
-import * as audio from './audio.js?v=11';
-import { Arcade, GAMES, ITEMS, BOARD, GLYPHS } from './games.js?v=11';
+import { CLUB, BIG, buildWorld, Fireworks, Lanterns, STALLS, COLLIDE, MONITOR } from './world.js?v=12';
+import * as audio from './audio.js?v=12';
+import { Arcade, GAMES, ITEMS, COIN, BOARD, GLYPHS } from './games.js?v=12';
 import { connect } from './net.js';
-import { SEER, HELLO, AFTER, tell, buildSeer } from './fortune.js?v=11';
+import { SEER, HELLO, AFTER, tell, buildSeer } from './fortune.js?v=12';
 import { Jukebox, videoId } from './youtube.js?v=9';
 
 const $ = id => document.getElementById(id), sfx = audio.sfx, PI = Math.PI;
@@ -137,7 +137,11 @@ class Person {
     }
     this.tag.place(this.x, this.y + this.a.p.y + (this.kind === 'rabbit' ? 3.1 : 2.55), this.z);
   }
-  own(k) { if (k === this.item) return; this.item = k; this.tag.em?.remove(); if (ITEMS[k]) { this.tag.em = document.createElement('em'); this.tag.em.textContent = ITEMS[k] + ' 주인'; this.tag.b.before(this.tag.em); } }
+  become(kind) { // 자리와 손에 든 것은 그대로 두고 몸만 바꾼다
+    const old = this.a; this.kind = kind; this.a = new Animal(kind, { scarf: this.scarf, seed: this.scarf / 360 }); scene.add(this.a.root); for (const m of Object.values(this.items)) this.a.hand.add(m); scene.remove(old.root);
+    spray(this.x, 1.5, this.z, 70, new T.Color('#ff4a30')); spray(this.x, 2.6, this.z, 50); if (kind === 'redsheep') { this.do('jump'); this.tag.say('음메에에에!', 4000); log('', `${this.name} 님이 붉은 양으로 변신했어요`, true); }
+  }
+  own(k) { if (k === this.item) return; this.item = k; this.tag.em?.remove(); if (ITEMS[k] && !COIN[k]) { this.tag.em = document.createElement('em'); this.tag.em.textContent = ITEMS[k] + ' 주인'; this.tag.b.before(this.tag.em); } }
   gone() { scene.remove(this.a.root); this.tag.remove(); }
 }
 
@@ -187,8 +191,8 @@ function onMessage(m) {
   if ((m.t === 's' || m.t === 'm') && m.m) heardMusic(m.m); // 곡 정보는 모두가 계속 나눠서, 한 번 놓치거나 늦게 들어와도 같이 듣는다
   let p = people.get(m.i);
   if (m.t === 's') {
-    const nm = str(m.nm, 10) || '손님', k = PLAYABLE.includes(m.k) ? m.k : 'rabbit', c = num(m.c, 0, 360);
-    if (p && (p.name !== nm || p.kind !== k)) { p.gone(); people.delete(m.i); p = null; }
+    const nm = str(m.nm, 10) || '손님', k = PLAYABLE.includes(m.k) || m.k === 'redsheep' ? m.k : 'rabbit', c = num(m.c, 0, 360);
+    if (p && num(m.n, 0, 1e15) < (p.n || 0)) return; if (p && p.name !== nm) { p.gone(); people.delete(m.i); p = null; } if (p && p.kind !== k) p.become(k);
     if (!p) { if (people.size >= 40) return; p = new Person(m.i, nm, k, c, false); p.x = num(m.x, -50, 60); p.z = num(m.z, -40, 130); people.set(m.i, p); log('', `${nm} 님이 광장에 왔어요`, true); sfx.lantern(); count(); pushState(true); }
     if (num(m.n, 0, 1e15) < (p.n || 0)) return; p.n = m.n; // 두 경로 중 늦게 온 옛 위치는 무시
     p.nx = num(m.x, -50, 60); p.nz = num(m.z, -40, 130); p.nr = num(m.r, -10, 10); p.dancing = !!m.d; p.own(Number.isInteger(m.it) ? m.it : -1); if (Array.isArray(m.b)) BOARD.forEach((g, i) => arcade.record(g, nm, Math.round(num(m.b[i], 0, 1000)))); p.drunk = Math.max(p.drunk, num(m.dr, 0, 2.2) - .1); const h = ['spark', 'champ', ...FOOD_IDS].includes(m.h) ? m.h : ''; if (h !== p.held) p.hold(h); p.seen = performance.now(); return;
@@ -202,7 +206,7 @@ function onMessage(m) {
   if (m.t === 'c') { const x = str(m.x, 80); if (x) { p.tag.say(x); log(p.name, x); remember(p.name, x); sfx.pop(); } }
   if (m.t === 'e' && ['bow', 'jump'].includes(m.e)) p.do(m.e);
   if (m.t === 'e' && m.e === 'rocket' && now() >= MIDNIGHT) ignite(p);
-  if (m.t === 'g' && BOARD.includes(m.g)) { const v = Math.round(num(m.v, 0, 1000)); arcade.record(m.g, p.name, v); boast(p, m.g, v); }
+  if (m.t === 'g' && BOARD.includes(m.g)) scored(p, m.g, Math.round(num(m.v, 0, 1000)));
   if (m.t === 'k') doToast(p);
   if (m.t === 'f') fw.launch(num(m.x, -50, 60), num(m.z, -40, 130), num(m.tx, -30, 30), num(m.ty, 8, 20, 12), -9, /^(t:.{1,4}|peony|ring|willow|heart|giant|comet|crackle)$/.test(m.k) ? m.k : 'peony', false, 3.2, true);
   if (m.t === 'l') { const x = str(m.x, 44); if (x) { addWish(x, p.name, p.x, p.z, num(m.s, 0, 1), false); log(p.name, '풍등: ' + x); sfx.lantern(); } }
@@ -217,13 +221,25 @@ function pushState(force) {
 
 // ── 오락과 엽전
 const bests = {}, soon = () => target() - now() < 40000 && target() - now() > -HOME_AT() * 1000; let coins = Math.round(num(Number(store.get('ny-coin') ?? 100), 0, 99999, 100)), danced = false;
-const earn = n => { coins = Math.max(0, coins + n); store.set('ny-coin', coins); };
+// 엽전: 게임과 돌림판으로 벌고 물건을 산다. 300냥을 채우는 순간 붉은 양이 된다. 자정 파티 동안은 전부 공짜
+const GOAL = 300, COST = { spark: 5, champ: 10, rocket: 5, lantern: 10, wheel: 10 }, costOf = s => s.id === 'seer' ? (tellN ? FEE : 0) : soon() ? 0 : COST[s.id] || (s.food ? 5 : 0); let red = store.get('ny-red') === '1';
+const purse = () => { $('purse').textContent = `엽전 ${coins}냥`; $('purseTo').textContent = red ? '' : `붉은 양까지 ${Math.max(0, GOAL - coins)}냥`; };
+const earn = n => { coins = Math.max(0, coins + n); store.set('ny-coin', coins); purse(); if (n > 0) turnRed(); };
+const purseLeft = () => coins - (bid && bid.who === myId && bid.id !== soldId ? bid.bid : 0); // 경매에 걸어둔 돈은 빼고 센다
+const pay = n => { if (!n) return true; if (purseLeft() < n) { toast(`엽전이 모자라요. ${n}냥이 필요해요. 디디알, 다트, 펀치로 벌 수 있어요`); return false; } earn(-n); return true; };
+function turnRed() {
+  if (!me || red || coins < GOAL) return; red = true; store.set('ny-red', '1'); store.set('ny-kind', 'redsheep'); purse();
+  setTimeout(() => { if (arcade.on) arcade.close(); me.become('redsheep'); pushState(true); sfx.lantern(); sfx.baa(); if (soon()) return; big('붉은 양 변신', `엽전 ${GOAL}냥을 모았어요`, 'text'); setTimeout(() => { if ($('big').textContent.startsWith('붉은 양')) big(''); }, 3400); }, arcade.on ? 2200 : 300);
+}
+const clerkSay = (id, s) => { const q = staff.find(q => q.f?.id === id); q.tag.say(s || pick(q.f.give), 3200); q.wave = 1.4; };
+// 점수를 순위표에 올린다. 1등이 아니었다가 1등이 되면 true
+function scored(p, g, v) { const was = arcade.rank(g)[0]?.[0]; arcade.record(g, p.name, v); boast(p, g, v); const top = v > 0 && arcade.rank(g)[0]?.[0] === p.name && was !== p.name; if (top) log('', `${p.name} 님이 ${GAMES.find(q => q.id === g).name} 1등에 올랐어요`, true); if (g === 'punch') clerkSay('punch'); return top; }
 const boast = (p, g, v) => { const nm = GAMES.find(q => q.id === g).name; p.tag.say(`${nm} ${v}점`, 3600); log('', `${p.name} 님 ${nm} ${v}점`, true); };
 const arcade = new Arcade(scene, { sfx, now, BEAT: audio.BEAT,
   onOpen: g => { danced = me.dancing; [me.x, me.z, me.r] = g.stand; me.hold(''); if (g.id === 'ddr') me.dancing = true; pushState(true); },
   onClose: () => { me.dancing = danced; camera.clearViewOffset(); pushState(true); },
   onAct: (e, v) => { me.do(e === 'throw' ? 'toast' : 'jump'); if (e === 'punch') { if (!calm) shake = v / 1800; if (v > 750) { const p = GAMES.find(q => q.id === 'punch').at; spray(p[0] + .7, 2.2, p[1] + .4, 50); }; } },
-  onScore: (g, v, c) => { earn(c); bests[g] = Math.max(bests[g] || 0, v); arcade.record(g, me.name, v); boast(me, g, v); send('g', { g, v }); } });
+  onScore: (g, v, c) => { bests[g] = Math.max(bests[g] || 0, v); const bonus = scored(me, g, v) ? 30 : 0; send('g', { g, v }); earn(c + bonus); return bonus; } });
 // 경매: 돌림판이 멈추면 방 전체에 열린다. 상태를 모두가 나눠 갖고 가장 높은 값이 이긴다
 // 순위표는 방마다 이 기기에 남겨서 새로고침해도 이어진다
 try { const r = JSON.parse(store.get('ny-rank-' + code) || '[]'); BOARD.forEach((g, i) => { for (const e of r[i] || []) arcade.record(g, str(e[0], 10), Math.round(num(e[1], 0, 1000))); }); } catch { }
@@ -234,20 +250,20 @@ const SPIN = 4500;
 function hearBid(a) {
   if (!a || typeof a.id !== 'string' || a.id.length > 24 || !ITEMS[a.k] || ![a.t, a.end, a.bid].every(Number.isFinite) || a.bid < 0 || a.bid > 99999 || Math.abs(now() - a.t) > 70000 || a.end > a.t + SPIN + 40000) return;
   const n = { id: a.id, k: a.k, t: a.t, end: a.end, bid: Math.floor(a.bid), who: str(a.who, 24), nm: str(a.nm, 10), by: str(a.by, 10) };
-  if (!bid || bid.id !== n.id) { if (n.id === soldId || bid && bid.id !== soldId && (bid.t < n.t || bid.t === n.t && bid.id < n.id)) return; bid = n; log('', `${n.by} 님이 돌림판을 돌렸어요`, true); return; }
+  if (!bid || bid.id !== n.id) { if (n.id === soldId || bid && bid.id !== soldId && (bid.t < n.t || bid.t === n.t && bid.id < n.id)) return; if (bid && bid.id !== soldId && bid.id.startsWith(myId) && !n.id.startsWith(myId)) earn(COST.wheel); /* 동시에 돌려서 밀리면 돌려준다 */ bid = n; log('', `${n.by} 님이 돌림판을 돌렸어요`, true); return; }
   bid.end = Math.max(bid.end, n.end); if (n.bid > bid.bid || n.bid === bid.bid && n.who && n.who < bid.who) { bid.bid = n.bid; bid.who = n.who; bid.nm = n.nm; if (now() > bid.t + SPIN) sfx.pop(); }
 }
-function spinWheel() { if (bid && bid.id !== soldId) { toast('지금 경매가 끝나면 돌릴 수 있어요'); return; } const t = now(); hearBid({ id: myId + Math.floor(t % 1e7), k: Math.floor(Math.random() * ITEMS.length), t, end: t + SPIN + 15000, bid: 0, who: '', nm: '', by: me.name }); send('a', { a: bid }); }
+function spinWheel() { if (bid && bid.id !== soldId) { toast('지금 경매가 끝나면 돌릴 수 있어요'); return; } if (!pay(COST.wheel)) return; const t = now(), k = Math.floor(Math.random() * ITEMS.length), c = COIN[k]; hearBid({ id: myId + Math.floor(t % 1e7), k, t, end: t + SPIN + (c ? 0 : 15000), bid: 0, who: c ? myId : '', nm: c ? me.name : '', by: me.name }); send('a', { a: bid }); clerkSay('wheel'); }
 for (const b of $('auction').querySelectorAll('button')) b.onclick = () => { const t = now(); if (!bid || t > bid.end || t < bid.t + SPIN) return; if (bid.who === myId) { toast('이미 제일 높게 불렀어요'); return; } const v = bid.bid + Number(b.dataset.b); if (v > coins) { toast('엽전이 모자라요. 게임을 하면 벌 수 있어요'); return; } bid = { ...bid, bid: v, who: myId, nm: me.name, end: Math.min(bid.t + SPIN + 40000, Math.max(bid.end, t + 5000)) }; sfx.coin(); send('a', { a: bid }); };
 let aKey = '';
 function runGames(dt, t, ms) {
   arcade.update(dt, t); if (arcade.on && soon()) { arcade.close(); toast('곧 자정이에요. 광장으로 모이세요!'); }
   gameTags.forEach((g, i) => { const s = GAMES[i]; me && !arcade.on && Math.hypot(me.x - s.at[0], me.z - s.at[1]) < 24 ? g.place(s.at[0], s.tag, s.at[1]) : g.el.hidden = true; });
   if (bid && arcade.wheel(bid, ms) && me && Math.hypot(me.x - GAMES[3].at[0], me.z - GAMES[3].at[1]) < 16) sfx.clack();
-  const live = !!me && bid && bid.id !== soldId && ms > bid.t + SPIN && !soon(); if ($('auction').hidden === !!live) $('auction').hidden = !live;
+  const live = !!me && bid && bid.id !== soldId && ms > bid.t + SPIN && !COIN[bid.k] && !soon(); if ($('auction').hidden === !!live) $('auction').hidden = !live;
   if (live) { const s = Math.max(0, Math.ceil((bid.end - ms) / 1000)), key = [bid.id, bid.bid, bid.who, s, coins].join(); if (key !== aKey) { aKey = key; $('aItem').textContent = ITEMS[bid.k]; $('aBid').textContent = bid.who ? `${bid.who === myId ? '내가' : bid.nm + ' 님이'} ${bid.bid}냥 불렀어요` : '아직 아무도 안 불렀어요'; $('aSec').textContent = s + '초'; $('aCoin').textContent = `내 엽전 ${coins}냥`; } }
   if (bid && bid.id !== soldId && ms > bid.end + 700) { // 낙찰
-    soldId = bid.id; const w = bid.who === myId ? me : people.get(bid.who), item = ITEMS[bid.k]; if (!me) return; if (!bid.who) { log('', `${item} 유찰. 아무도 안 샀어요`, true); return; }
+    soldId = bid.id; const w = bid.who === myId ? me : people.get(bid.who), item = ITEMS[bid.k]; if (!me) return; if (COIN[bid.k]) { log('', `${bid.by} 님이 돌림판에서 ${COIN[bid.k]}냥을 뽑았어요`, true); clerkSay('wheel', `${COIN[bid.k]}냥 당첨이요!`); if (w) { w.tag.say(`${COIN[bid.k]}냥 땄다`, 3600); spray(w.x, 3, w.z, 60); } if (w === me) { sfx.coin(); toast(`엽전 ${COIN[bid.k]}냥을 뽑았어요`); earn(COIN[bid.k]); } return; } if (!bid.who) { log('', `${item} 유찰. 아무도 안 샀어요`, true); return; }
     log('', `${bid.nm} 님이 ${bid.bid}냥에 ${item} 낙찰`, true); sfx.gavel(); if (w === me) { earn(-bid.bid); me.own(bid.k); pushState(true); toast(`${item} 낙찰! 이름표에 달아드렸어요`); } if (w) { w.tag.say(`${item} 내 거다`, 4500); spray(w.x, 3, w.z, 60); }
   }
 }
@@ -264,12 +280,13 @@ $('yOff').onclick = () => { const m = newMusic(''); setMusic(m); send('m', { m }
 $('yGo').onclick = e => { e.preventDefault(); const v = videoId($('yurl').value); if (!v) { $('yerr').textContent = '유튜브 영상 링크가 아니에요. 공유 버튼의 링크를 넣어주세요.'; return; } const m = newMusic(v); setMusic(m); send('m', { m }); log('', '음악을 틀었어요', true); $('yurl').value = ''; $('music').close(); };
 
 // ── 입장
-let kind = PLAYABLE.includes(store.get('ny-kind')) ? store.get('ny-kind') : pick(PLAYABLE), preview = null;
+const CHOICES = red ? [...PLAYABLE, 'redsheep'] : PLAYABLE; purse();
+let kind = CHOICES.includes(store.get('ny-kind')) ? store.get('ny-kind') : pick(PLAYABLE), preview = null;
 $('nick').value = store.get('ny-name') || '';
 // 고르기 칸에 넣을 동물 얼굴을 게임 속 모델 그대로 찍는다
 const faces = (() => {
   const N = 144, rt = new T.WebGLRenderTarget(N, N, { samples: 4 }), s = new T.Scene(), c = new T.PerspectiveCamera(18.5, 1, .1, 30), px = new Uint8Array(N * N * 4), out = {}, key = new T.DirectionalLight('#fff4e0', 2.6); key.position.set(-2, 4, 5); s.add(key, new T.HemisphereLight('#ffffff', '#c08a70', 2));
-  for (const k of PLAYABLE) {
+  for (const k of CHOICES) {
     const a = new Animal(k, { seed: .3 }); a.root.rotation.y = .22; a.update(.016, 0, 0, { mode: 'stand' }); s.add(a.root); c.position.set(0, 1.5 + .1, 5.2); c.lookAt(0, 1.62, 0);
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); s.remove(a.root);
     const v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d'), im = g.createImageData(N, N);
@@ -278,14 +295,14 @@ const faces = (() => {
   }
   renderer.setRenderTarget(null); rt.dispose(); return out;
 })();
-for (const k of PLAYABLE) { const b = document.createElement('button'); b.type = 'button'; b.append(faces[k]); b.setAttribute('aria-label', KINDS[k].name); b.title = KINDS[k].name; b.setAttribute('role', 'radio'); b.dataset.k = k; b.onclick = () => choose(k); $('kinds').append(b); }
+for (const k of CHOICES) { const b = document.createElement('button'); b.type = 'button'; b.append(faces[k]); b.setAttribute('aria-label', KINDS[k].name); b.title = KINDS[k].name; b.setAttribute('role', 'radio'); b.dataset.k = k; b.onclick = () => choose(k); $('kinds').append(b); }
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'anyone'; b.textContent = '아무나'; b.onclick = () => choose(pick(PLAYABLE.filter(k => k !== kind))); $('kinds').append(b); }
 function choose(k) { kind = k; $('kindName').textContent = KINDS[k].name; for (const b of $('kinds').children) if (b.dataset.k) b.setAttribute('aria-checked', b.dataset.k === k); if (preview) scene.remove(preview.root); preview = new Animal(k, { scarf: 12 }); scene.add(preview.root); }
 choose(kind); $('roomNote').textContent = madeRoom ? '새 방이에요. 입장한 뒤 "친구 부르기"로 링크를 보내세요.' : '초대받은 방으로 들어가요.';
 $('joinForm').onsubmit = async e => {
   e.preventDefault(); if (me) return; const name = str($('nick').value, 10); if (!name) return; audio.start(); store.set('ny-name', name); store.set('ny-kind', kind);
   scene.remove(preview.root); preview = null; me = new Person(myId, name, kind, Math.floor(Math.random() * 360), true); me.x = (Math.random() - .5) * 6; me.z = 7.5 + Math.random() * 4; joinedAt = performance.now(); arcade.mine = name; for (const g of BOARD) bests[g] = arcade.board[g].get(name) || 0;
-  $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); log('', '가판대에 가까이 가면 버튼이 떠요. 노래는 무대 앞에서 신청해요. 오른쪽 클럽에 디디알과 다트, 뒤쪽 먹자골목에 펀치와 돌림판 경매, 왼쪽에 점집이 있어요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
+  $('join').hidden = true; $('hud').hidden = false; $('nick').blur(); count(); setTimeout(turnRed, 2500); log('', '가까이 가면 버튼이 떠요. 게임으로 엽전을 벌어서 샴페인, 폭죽, 풍등을 사요. 300냥을 모으면 붉은 양으로 변신해요. 클럽은 오른쪽, 먹자골목은 뒤쪽, 점집은 왼쪽이에요' + (matchMedia('(pointer:fine)').matches ? '. 스페이스를 누르면 점프해요' : ''), true);
   try { net = await connect(code, myId, onMessage, n => { const was = links; links = n; count(); if (n > was) { pushState(true); send('h'); sendRank(); } }); } catch { toast('실시간 연결에 실패했어요. 새로고침해 주세요.'); }
 };
 addEventListener('pagehide', () => net?.bye());
@@ -317,26 +334,26 @@ $('btnInvite').onclick = async () => { const url = inviteUrl(); if (navigator.sh
 $('btnPreview').onclick = () => { if (!isHost || rehearsal || MIDNIGHT - now() < 90000) return; rehearsal = now() + 12000; arcade.close(); toast('12초 뒤 자정이에요. 미리보기 버튼은 나한테만 보여요.'); };
 let nearStall = null, lastShot = 0;
 $('btnUse').onclick = () => {
-  const s = nearStall; if (!s) return;
+  const s = nearStall; if (!s) return; if (['spark', 'champ'].includes(s.id) || s.food) { if (!pay(costOf(s))) return; }
   if (s.id === 'spark') { me.hold('spark'); sfx.light(); pushState(true); }
   if (s.id === 'champ') { me.hold('champ'); sfx.cork(); spray(s.x, 2, s.z, 30, WHITE); pushState(true); }
-  if (s.id === 'rocket') { if (performance.now() - lastShot < 700) return; lastShot = performance.now(); const k = pick(['giant', 'comet', 'crackle', 'giant', 'ring', 'willow', 'heart', 't:복', 't:대박', 't:' + me.name.slice(0, 4)]), d = { x: s.x, z: s.z, tx: +((Math.random() - .5) * 16).toFixed(1), ty: +(10.5 + Math.random() * 4).toFixed(1), k }; fw.launch(d.x, d.z, d.tx, d.ty, -9, k, false, 3.2, true); send('f', d); }
+  if (s.id === 'rocket') { if (performance.now() - lastShot < 700) return; if (!pay(costOf(s))) return; lastShot = performance.now(); const k = pick(['giant', 'comet', 'crackle', 'giant', 'ring', 'willow', 'heart', 't:복', 't:대박', 't:' + me.name.slice(0, 4)]), d = { x: s.x, z: s.z, tx: +((Math.random() - .5) * 16).toFixed(1), ty: +(10.5 + Math.random() * 4).toFixed(1), k }; fw.launch(d.x, d.z, d.tx, d.ty, -9, k, false, 3.2, true); send('f', d); }
   if (s.food) { me.hold(s.id); s.id === 'soju' ? sfx.cork() : sfx.pop(); pushState(true); const q = staff.find(q => q.f === s); q.tag.say(pick(s.give), 2800); q.wave = 1.2; }
   if (s.id === 'old') thank();
   if (s.id === 'seer') { if (soon()) toast('지금은 자정 파티부터 즐겨요'); else openFortune(); }
   if (s.id === 'dj') openMusic();
   if (GAMES.includes(s)) { if (soon()) toast('지금은 자정 파티부터 즐겨요'); else if (me.fly >= 0) return; else if (s.id === 'wheel') spinWheel(); else arcade.open(s.id); }
-  if (s.id === 'lantern') { $('lantern').showModal(); $('wish').focus(); }
+  if (s.id === 'lantern') { if (purseLeft() < costOf(s)) { pay(costOf(s)); return; } $('lantern').showModal(); $('wish').focus(); }
 };
 $('btnItem').onclick = () => { if (me.held && me.held !== 'spark') { if (!me.emote && me.sips > 0) { send('k'); doToast(me); } } else if (me.held === 'spark') { me.hold(''); pushState(true); } };
 $('wishRandom').onclick = () => { $('wish').value = pick(LUCK); }; $('wishCancel').onclick = () => $('lantern').close();
-$('wishGo').onclick = e => { e.preventDefault(); const x = str($('wish').value, 44); if (!x) { $('wish').focus(); return; } const s = +Math.random().toFixed(3); addWish(x, me.name, me.x, me.z, s, false); log(me.name, '풍등: ' + x); send('l', { x, s }); sfx.lantern(); $('wish').value = ''; $('lantern').close(); };
+$('wishGo').onclick = e => { e.preventDefault(); const x = str($('wish').value, 44); if (!x) { $('wish').focus(); return; } if (!pay(soon() ? 0 : COST.lantern)) { $('lantern').close(); return; } const s = +Math.random().toFixed(3); addWish(x, me.name, me.x, me.z, s, false); log(me.name, '풍등: ' + x); send('l', { x, s }); sfx.lantern(); $('wish').value = ''; $('lantern').close(); };
 
 // 새해 점: 카드 세 장 중 하나를 고른다. 첫 점은 공짜, 다시 보면 복채 10냥
 const FEE = 10; let tellN = +store.get('ny-tell-' + code) || 0;
 function openFortune() { told = null; $('fPick').hidden = false; $('fOut').hidden = true; $('fAsk').textContent = tellN ? `카드 한 장 고르세요. 복채 ${FEE}냥이에요. 지금 ${coins}냥 있어요` : '카드 한 장 고르세요. 첫 점은 공짜예요'; for (const b of $('fCards').children) b.className = ''; if (!$('fortune').open) $('fortune').showModal(); seer.wave = 2; }
 for (const b of $('fCards').children) b.onclick = () => {
-  if (told) return; if (tellN && coins < FEE) { $('fAsk').textContent = `복채가 모자라요. 디디알이나 펀치로 엽전을 벌어 오세요`; return; }
+  if (told) return; if (tellN && purseLeft() < FEE) { $('fAsk').textContent = `복채가 모자라요. 디디알이나 펀치로 엽전을 벌어 오세요`; return; }
   if (tellN) earn(-FEE); store.set('ny-tell-' + code, ++tellN); const f = told = tell(); b.className = 'up'; sfx.lantern();
   setTimeout(() => { if (told !== f) return; $('fPick').hidden = true; $('fOut').hidden = false; $('fWho').textContent = `${me.name} 님의 2027년`; $('fGrade').textContent = f.g; $('fHead').textContent = f.head; $('fRows').replaceChildren(...f.rows.map(([k, n, x]) => { const l = document.createElement('li'), a = document.createElement('b'), m = document.createElement('i'), p = document.createElement('span'); a.textContent = k; m.textContent = '●'.repeat(n) + '○'.repeat(5 - n); m.setAttribute('aria-label', `5점 중 ${n}점`); p.textContent = x; l.append(a, m, p); return l; })); $('fLuck').textContent = `행운의 물건은 ${f.item}, 행운의 시간은 ${f.when}`; sfx.coin(); seerTalk.say(pick(AFTER[f.g]), 5000); }, 750);
 };
@@ -416,7 +433,7 @@ function frame() {
     if (me.moving) { const k = Math.min(1, l) / l * 8.8 * dt, c = Math.cos(yaw), s = Math.sin(yaw), wob = Math.sin(t * 2) * me.drunk * .35, dx = (mx * c + mz * s) * k, dz = (-mx * s + mz * c) * k; me.x += dx * Math.cos(wob) - dz * Math.sin(wob); me.z += dx * Math.sin(wob) + dz * Math.cos(wob); const r = Math.atan2(dx, dz); me.r += Math.atan2(Math.sin(r - me.r), Math.cos(r - me.r)) * Math.min(1, dt * 14); }
     for (const [cx, cz, cr] of COLLIDE) { const dx = me.x - cx, dz = me.z - cz, d = Math.hypot(dx, dz) || .01, m = cr + .4; if (d < m) { me.x = cx + dx / d * m; me.z = cz + dz / d * m; } } confine(me, PLAZA.r, 10.2, 95 + SH);
     pushState(); nearStall = null; { let q = 1; for (const s of SPOTS) { if (s.id === 'old' && party) continue; const d = Math.hypot(me.x - s.x, me.z - s.z) / (s.r || 3.6); if (d < q) { q = d; nearStall = s; } } }
-    const use = nearStall && !(nearStall.id === me.held) ? nearStall.use : ''; if ($('btnUse').dataset.v !== use) { $('btnUse').dataset.v = use; $('btnUse').textContent = use; $('btnUse').hidden = !use; }
+    const use = nearStall && !(nearStall.id === me.held) ? nearStall.use + (costOf(nearStall) ? ` ${costOf(nearStall)}냥` : '') : ''; if ($('btnUse').dataset.v !== use) { $('btnUse').dataset.v = use; $('btnUse').textContent = use; $('btnUse').hidden = !use; }
     const it = DRINK.includes(me.held) ? '건배' : me.held && me.held !== 'spark' ? '한 입 먹기' : me.held === 'spark' ? '스파클라 끄기' : ''; if ($('btnItem').dataset.v !== it) { $('btnItem').dataset.v = it; $('btnItem').textContent = it; $('btnItem').hidden = !it; }
     me.update(dt, t, beat, fest);
   }

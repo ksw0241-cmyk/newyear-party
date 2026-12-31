@@ -1,7 +1,7 @@
 // 먹자골목: 알전구 달린 포장마차 여섯 곳과 점원 동물
 import * as T from './vendor/three.module.min.js';
 import { wet, probe, festoon } from './post.js';
-import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=11';
+import { bake, G, bakedMat, plainMat, Animal } from './animals.js?v=12';
 const { sph, low, cone, cyl, box } = G, PI = Math.PI;
 export const PLAZA = { z: 13, r: 35 }, SH = 20; // 광장 중심과 반지름, 먹자골목을 뒤로 민 거리
 export const FOODS = [
@@ -55,13 +55,16 @@ export function buildAlley(root, collide, phone) {
   for (let j = 0; j < 12; j++) { const z0 = 36 + j * 5, a = j % 2 ? 1 : -1; for (let i = 0; i <= 14; i++) { const u = i / 14; bulbs.push([a * (7 - u * 14), 5.6 - Math.sin(u * PI) * .9, z0 + u * 5]); } }
 
   // 게임 가게: 음식 가게와 같은 줄무늬 천막에 키만 높다. 기계는 games.js가 안에 놓는다
-  for (const f of [{ s: -1, name: '펀치', c: '#e2402f' }, { s: 1, name: '돌림판', c: '#0c7d74' }]) {
+  for (const f of [{ s: -1, name: '펀치', c: '#e2402f', id: 'punch', clerk: 'bear', hi: ['한 대 치고 가세요!', '올해 쌓인 거 여기다 푸세요', '1등 하면 30냥 드려요'], give: ['와 기계 살려', '손목 괜찮으세요?', '작년보다 세지셨네'] }, { s: 1, name: '돌림판', c: '#0c7d74', id: 'wheel', clerk: 'frog', hi: ['돌려 돌려 돌림판!', '10냥에 한 번이요. 50냥도 나와요', '꽝은 없어요. 필요 없는 건 있어요'], give: ['돌아갑니다!', '손 떼세요, 돌아가요'] }]) {
     const s = f.s, z = 43, X = v => s * v, roof = [], tent = { f: { s, z: z + SH }, mats: [], a: 1 };
     for (const dz of [-4.4, 4.4]) for (const px of [7.1, 14.3]) add(cyl, '#c9b7a6', [X(px), 2.4, z + dz], [.07, 4.8, .07]);
     for (let i = 0; i < 9; i++) { const zz = z - 4.4 + (i + .5) * .978, col = i % 2 ? '#fff1da' : f.c; for (const k of [-1, 1]) roof.push([box, col, [X(10.7) + k * 1.95, 5.25, zz], [4.1, .07, .98], [0, 0, -k * .26]]); roof.push([box, col, [X(6.76), 4.6, zz], [.06, .4, .98]], [cyl, col, [X(6.76), 4.4, zz], [.49, .06, .26], [0, 0, 1.57]]); add(box, i % 2 ? '#ffe6c4' : f.c, [X(14.4), 2.35, zz], [.08, 4.6, .98]); }
     const rm = new T.MeshLambertMaterial({ vertexColors: true, emissive: '#ff9040', emissiveIntensity: .3, transparent: true, side: T.DoubleSide }); scene.add(new T.Mesh(bake(roof), rm)); tent.mats.push(rm);
     const front = board(f.name, 4.6, 1.05, f.c, '#fffdf0', 82); front.position.set(X(6.66), 5.55, z); front.rotation.y = -s * PI / 2; scene.add(front); tent.mats.push(front.material);
     for (let i = 0; i < 15; i++) bulbs.push([X(6.72), 4.92, z - 4.2 + i * .6]); for (let i = 0; i < 12; i++) bulbs.push([X(14.1), 4.5, z - 4 + i * .73]);
+    { const a = new Animal(f.clerk, { seed: s > 0 ? .4 : .7 }), x = X(9.5), cz = z - 2.5; a.root.position.set(x, 0, cz); a.root.rotation.y = -s * (PI / 2 + .5); scene.add(a.root); collide.push([x, cz + SH, .6]); // 기계 옆에서 손님을 부르는 점원
+      const band = new T.Mesh(new T.TorusGeometry(.395, .05, 8, 24).rotateX(PI / 2 - .15), new T.MeshLambertMaterial({ color: f.c })); band.position.set(0, .53, -.02); band.scale.set(1, 1.1, .97); a.head.add(band);
+      staff.push({ a, f: { ...f, x: X(8.6), z: z + SH }, x, z: cz + SH, wave: 0, inside: false }); }
     tents.push(tent);
   }
   for (const f of FOODS) {

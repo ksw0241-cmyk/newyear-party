@@ -179,3 +179,6 @@ dialog{overflow:visible;border:0;border-radius:0}#music p{color:var(--ink)}#yerr
 @media(hover:hover){#fCards button:hover{transform:translateY(-8px)}}#fCards button.up{transform:translateY(-14px) rotateY(180deg) scale(1.06);background:var(--sun)}#fCards button:focus-visible{outline:4px solid var(--hot)}
 #fGrade{display:block;font:400 84px/1.05 "Black Han Sans",sans-serif;color:#c01d14}#fHead{font-size:22px!important}#fRows{list-style:none;margin:14px 0;padding:0;border-top:3px solid var(--ink);text-align:left}#fRows li{display:grid;grid-template-columns:46px 82px 1fr;align-items:center;gap:6px;padding:7px 2px;border-bottom:2px solid rgba(43,18,38,.2);font:400 17px/1.25 var(--sign)}#fRows b{font-weight:400;color:#c01d14}#fRows i{font:400 15px/1 sans-serif;letter-spacing:0}
 #fortune{background:#fff3d6;color:var(--ink);box-shadow:9px 9px 0 rgba(30,8,28,.55)}#fortune .row{justify-content:center;margin-top:14px}#fortune .row button:not(.hot){color:var(--fg)}
+/* 엽전 */
+#purse,#purseTo{margin:0;font:400 19px/1.2 var(--sign);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:none}#purse{margin-top:7px;font-size:23px;color:var(--sun)}#purseTo:empty{display:none}
+#log{top:calc(152px + var(--st))}@media(max-width:640px){#log{top:calc(142px + var(--st))}#purse{font-size:21px;margin-top:5px}#purseTo{font-size:16px}}

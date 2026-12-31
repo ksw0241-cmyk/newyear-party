@@ -1,17 +1,18 @@
 // 오락: 클럽의 디디알·다트, 먹자골목의 펀치 기계·돌림판 경매. 점수를 내면 엽전을 벌고, 엽전으로 경매에 입찰한다
 import * as T from './vendor/three.module.min.js';
-import { bake, G, plainMat } from './animals.js?v=11';
+import { bake, G, plainMat } from './animals.js?v=12';
 const { sph, cyl, box, cone } = G, PI = Math.PI, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const INK = '#2b1226', RED = '#d9261c', SUN = '#ffd21f', TEAL = '#0c7d74', CREAM = '#fff3d6';
-export const GLYPHS = '디알다트펀치돌림판경매금붕어빵허리칼퇴로또소화기면제권부적해장때려';
-export const ITEMS = ['황금 붕어빵', '작년에 두고 온 허리', '칼퇴 이용권', '로또 번호 다섯 개', '엉덩이 소화기', '잔소리 면제권', '전 애인 방지 부적', '평생 해장국'];
-const SHORT = ['금붕어빵', '허리', '칼퇴', '로또', '소화기', '면제권', '부적', '해장국'];
+export const GLYPHS = '냥0123456789디알다트펀치돌림판경매금붕어빵허리칼퇴로또소화기면제권부적해장때려';
+export const ITEMS = ['황금 붕어빵', '작년에 두고 온 허리', '엽전 10냥', '칼퇴 이용권', '로또 번호 다섯 개', '엽전 30냥', '엉덩이 소화기', '잔소리 면제권', '엽전 20냥', '전 애인 방지 부적', '평생 해장국', '엽전 50냥'];
+export const COIN = { 2: 10, 5: 30, 8: 20, 11: 50 }; // 엽전 칸은 경매 없이 돌린 사람이 바로 받는다
+const SHORT = ['붕어빵', '허리', '10냥', '칼퇴', '로또', '30냥', '소화기', '면제권', '20냥', '부적', '해장국', '50냥'], SLICE = PI / 6;
 // 서는 자리(stand)와 카메라 자리(cam)는 모두 월드 좌표
 export const GAMES = [
   { id: 'ddr', name: '디디알', use: '디디알 하기', x: 31.3, z: -1.5, r: 2, turn: 0, at: [31.3, -3.1], stand: [31.3, -1.45, PI], cam: [33.4, 2.9, 2.4], look: [31.3, 1.45, -2.2], tag: 3.6 },
   { id: 'dart', name: '다트', use: '다트 던지기', x: 35.7, z: -.9, r: 1.9, turn: 0, at: [35.7, -3.2], stand: [36.3, -.35, PI], cam: [34.1, 2.8, 2.7], look: [35.7, 1.6, -2.6], tag: 3.7 },
   { id: 'punch', name: '펀치 기계', use: '펀치 치기', x: -5.9, z: 29.7, r: 2.6, turn: 1, at: [-7.4, 28.9], stand: [-6.05, 29.75, -2.14], cam: [-4.2, 2.7, 35], look: [-7, 1.75, 28.9], tag: 4.1 },
-  { id: 'wheel', name: '돌림판 경매', use: '돌림판 돌리기', x: 5.8, z: 29.8, r: 2.8, turn: -1, at: [7.4, 28.9], tag: 4.8 },
+  { id: 'wheel', name: '돌림판', use: '돌림판 돌리기', x: 5.8, z: 29.8, r: 2.8, turn: -1, at: [7.4, 28.9], tag: 4.8 },
 ].map(g => { const [dx, dz] = { ddr: [9, 6.8], dart: [13, 6.8], punch: [-2.9, 34.1], wheel: [3.3, 34.1] }[g.id], mv = (p, k) => p && p.map((v, i) => i === 0 ? v + dx : i === k ? v + dz : v); return { ...g, x: g.x + dx, z: g.z + dz, at: mv(g.at, 1), stand: mv(g.stand, 1), cam: mv(g.cam, 2), look: mv(g.look, 2) }; }); // 넓어진 클럽과 뒤로 밀린 골목 자리로
 export const BOARD = ['ddr', 'dart', 'punch'];
 const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -58,7 +59,7 @@ export class Arcade {
     this.bag = new T.Group(); this.bag.position.set(0, 2.75, .15); p.add(this.bag); put(this.bag, [[cyl, '#d8dce8', [0, -.2, 0], [.035, .4, .035]], [sph, '#e8322a', [0, -.88, 0], [.36, .52, .36]], [cyl, INK, [0, -.44, 0], [.2, .1, .2]], [cyl, CREAM, [0, -.88, 0], [.365, .1, .365]]]);
     // 돌림판
     const w = grp('wheel'); put(w, [[box, '#8a4a2c', [0, .1, -.2], [2.4, .2, 1.3]], [box, '#9c5836', [-.75, 1.1, -.25], [.2, 2.2, .2], [0, 0, -.18]], [box, '#9c5836', [.75, 1.1, -.25], [.2, 2.2, .2], [0, 0, .18]], [cyl, '#7a3d24', [0, 2.2, -.1], [1.75, .14, 1.75], [PI / 2, 0, 0]]]);
-    this.disc = new T.Mesh(new T.CircleGeometry(1.64, 48), new T.MeshBasicMaterial({ map: tex(640, 640, x => { const C = [RED, CREAM, TEAL, SUN]; for (let i = 0; i < 8; i++) { const m = i * PI / 4 - PI / 2; x.fillStyle = C[i % 4]; x.beginPath(); x.moveTo(320, 320); x.arc(320, 320, 320, m - PI / 8, m + PI / 8); x.fill(); x.save(); x.translate(320, 320); x.rotate(m + PI / 2); x.fillStyle = i % 4 === 0 || i % 4 === 2 ? '#fff' : INK; x.font = font(SHORT[i].length > 3 ? 44 : 54); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(SHORT[i], 0, -222); x.restore(); } x.fillStyle = INK; x.beginPath(); x.arc(320, 320, 44, 0, 7); x.fill(); x.fillStyle = SUN; x.beginPath(); x.arc(320, 320, 24, 0, 7); x.fill(); }) })); this.disc.position.set(0, 2.2, 0); w.add(this.disc);
+    this.disc = new T.Mesh(new T.CircleGeometry(1.64, 48), new T.MeshBasicMaterial({ map: tex(640, 640, x => { const C = [RED, CREAM, SUN, TEAL, CREAM, SUN]; for (let i = 0; i < 12; i++) { const m = i * SLICE - PI / 2; x.fillStyle = C[i % 6]; x.beginPath(); x.moveTo(320, 320); x.arc(320, 320, 320, m - SLICE / 2, m + SLICE / 2); x.fill(); x.save(); x.translate(320, 320); x.rotate(m + PI / 2); x.fillStyle = i % 3 ? INK : '#fff'; x.font = font(COIN[i] ? 50 : SHORT[i].length > 2 ? 42 : 52); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(SHORT[i], 0, -258); x.restore(); } x.fillStyle = INK; x.beginPath(); x.arc(320, 320, 44, 0, 7); x.fill(); x.fillStyle = SUN; x.beginPath(); x.arc(320, 320, 24, 0, 7); x.fill(); }) })); this.disc.position.set(0, 2.2, 0); w.add(this.disc);
     put(w, [[cone, INK, [0, 3.95, .1], [.17, .42, .17], [PI, 0, 0]]]); this.spinFrom = 0; this.tickN = 0;
   }
   led(s) { const x = this.ledX; x.fillStyle = '#1a0812'; x.fillRect(0, 0, 256, 112); x.fillStyle = '#ff5038'; x.font = font(96); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 62); this.ledTex.needsUpdate = true; }
@@ -108,12 +109,12 @@ export class Arcade {
     if (!n) return; const d = Math.abs(n.t - t); n.s = d < 75 ? 2 : 1; this.sum += n.s === 2 ? 1 : .6; this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo); this.say(n.s === 2 ? '완벽' : '좋아'); this.sfx.step(n.s, k);
   }
   say(w) { this.word = w; this.wordAt = performance.now(); }
-  finish(v, coins, w = '') { this.over = true; this.overAt = performance.now(); this.ui.pad.hidden = true; this.ui.hit.hidden = false; this.ui.hit.textContent = '한 판 더'; this.sfx.coin(); const old = this.board[this.on].get(this.mine) || 0; this.onScore(this.on, v, coins); const at = this.rank(this.on).findIndex(q => q[0] === this.mine) + 1;
-    this.hint(`${w ? w + '. ' : ''}${v}점${v > old && at ? `으로 ${at}위!` : old ? `, 내 최고는 ${old}점.` : '.'} 엽전 ${coins}냥 벌었어요`); this.list(true); }
+  finish(v, coins, w = '') { this.over = true; this.overAt = performance.now(); this.ui.pad.hidden = true; this.ui.hit.hidden = false; this.ui.hit.textContent = '한 판 더'; this.sfx.coin(); const old = this.board[this.on].get(this.mine) || 0; const bonus = this.onScore(this.on, v, coins) || 0; const at = this.rank(this.on).findIndex(q => q[0] === this.mine) + 1;
+    this.hint(`${w ? w + '. ' : ''}${v}점${v > old && at ? `으로 ${at}위!` : old ? `, 내 최고는 ${old}점.` : '.'} ${bonus ? '1등 보상까지 ' : ''}엽전 ${coins + bonus}냥 벌었어요`); this.list(true); }
   // 돌림판: 시작 시각만 같으면 모두에게 같은 칸에서 멈춘다. 칸이 넘어갈 때 true
   wheel(a, ms) {
     if (a.id !== this.spinId) { this.spinId = a.id; this.spinFrom = this.disc.rotation.z % (PI * 2); }
-    const u = clamp((ms - a.t) / 4200, 0, 1), to = a.k * PI / 4 + PI * 12, z = this.spinFrom + (to - this.spinFrom) * (1 - (1 - u) ** 3), n = Math.floor(z / (PI / 4)); this.disc.rotation.z = z; if (n === this.tickN) return false; this.tickN = n; return u < 1;
+    const u = clamp((ms - a.t) / 4200, 0, 1), to = a.k * SLICE + PI * 12, z = this.spinFrom + (to - this.spinFrom) * (1 - (1 - u) ** 3), n = Math.floor(z / SLICE); this.disc.rotation.z = z; if (n === this.tickN) return false; this.tickN = n; return u < 1;
   }
   update(dt, t) {
     this.bagV += (-this.bagA * 60 - this.bagV * 2.2) * dt; this.bagA += this.bagV * dt; if (this.bagA < -1.5) { this.bagA = -1.5; this.bagV *= -.5; } this.bag.rotation.x = this.bagA;

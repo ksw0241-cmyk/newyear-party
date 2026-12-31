@@ -1,7 +1,7 @@
 // 점집: 고양이 도사의 천막과 새해 운세
 import * as T from './vendor/three.module.min.js';
-import { bake, G, plainMat, Animal } from './animals.js?v=11';
-import { board, PLAZA } from './food.js?v=11';
+import { bake, G, plainMat, Animal } from './animals.js?v=12';
+import { board, PLAZA } from './food.js?v=12';
 const { sph, cone, cyl, box } = G, PI = Math.PI, pick = a => a[Math.floor(Math.random() * a.length)];
 export const SEER = { id: 'seer', name: '점집', use: '점 보기', x: -25.2, z: PLAZA.z + 3, r: 3.4, at: [-28.6, PLAZA.z + 3] };
 export const HELLO = ['어서 와. 올 줄 알았다', '복채는 첫 판만 공짜다냥', '너 얼굴에 2027이라고 써 있다', '카드가 너를 부른다냥'];

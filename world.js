@@ -1,16 +1,16 @@
 import { Streaks } from './streaks.js';
 import * as T from './vendor/three.module.min.js';
-import { buildAlley, PLAZA, SH } from './food.js?v=11';
+import { buildAlley, PLAZA, SH } from './food.js?v=12';
 import { wet, probe, streetLit, festoon, mirrorBall } from './post.js';
-import { champagne, rocket, clock, lantern } from './props.js?v=11';
-import { bake, G, bakedMat, normalMap } from './animals.js?v=11';
+import { champagne, rocket, clock, lantern } from './props.js?v=12';
+import { bake, G, bakedMat, normalMap } from './animals.js?v=12';
 const { sph, cone, cyl, box, low } = G, PI = Math.PI;
 export const CLUB = { x: 44.5, z: PLAZA.z, r: 9, h: .26 }; // 광장 오른쪽 클럽 자리
 export const STALLS = [
-  { id: 'spark', name: '스파클라', use: '스파클라 받기', x: -12, z: -.6, c: '#ff5b2e' },
-  { id: 'champ', name: '샴페인', use: '샴페인 받기', x: 12, z: -.6, c: '#1fa38a' },
+  { id: 'spark', name: '스파클라', use: '스파클라 사기', x: -12, z: -.6, c: '#ff5b2e' },
+  { id: 'champ', name: '샴페인', use: '샴페인 사기', x: 12, z: -.6, c: '#1fa38a' },
   { id: 'rocket', name: '폭죽', use: '폭죽 쏘기', x: -20, z: 9, c: '#d42a5b' },
-  { id: 'lantern', name: '덕담 풍등', use: '덕담 풍등 날리기', x: 20, z: 9, c: '#f2a516' },
+  { id: 'lantern', name: '덕담 풍등', use: '풍등 날리기', x: 20, z: 9, c: '#f2a516' },
 ];
 export const COLLIDE = [...STALLS.map(s => [s.x, s.z, 1.75]), [0, -12.6, 5], [-4.5, -12.4, 4.4], [4.5, -12.4, 4.4], [-8.6, -12, 3.6], [8.6, -12, 3.6]];
 export const MONITOR = { x: 0, y: 4.45, z: -13, w: 8.6, h: 4.84 }; // 유튜브가 나오는 화면
